@@ -33,8 +33,8 @@ export function Footer() {
         </div>
 
         <div className="flex flex-wrap gap-x-12 gap-y-6 self-start">
-          <nav aria-label="Site" className="flex flex-col gap-2">
-            <h2 className="text-xs font-semibold tracking-wide text-ink uppercase">Explore</h2>
+          <nav aria-label={t.why.footerExplore} className="flex flex-col gap-2">
+            <h2 className="text-xs font-semibold tracking-wide text-ink uppercase">{t.why.footerExplore}</h2>
             {EXPLORE_LINKS.map((l) => (
               <a key={l.href} href={l.href} className={linkClass}>
                 {t.nav[l.key]}
@@ -42,8 +42,8 @@ export function Footer() {
             ))}
           </nav>
 
-          <nav aria-label="Trust and legal" className="flex flex-col gap-2">
-            <h2 className="text-xs font-semibold tracking-wide text-ink uppercase">Trust &amp; legal</h2>
+          <nav aria-label={t.why.footerTrustLegal} className="flex flex-col gap-2">
+            <h2 className="text-xs font-semibold tracking-wide text-ink uppercase">{t.why.footerTrustLegal}</h2>
             {TRUST_LINKS.map((l) => (
               <a key={l.href} href={l.href} className={linkClass}>
                 {t.nav[l.key]}

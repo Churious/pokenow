@@ -14,6 +14,7 @@ import type { FeedState } from '../hooks/useGoEvents';
 import { getHotspotContent } from '../data/hotspotContent';
 import { GUIDES, getGuide } from '../data/guides';
 import { formatClock, getUtcOffsetLabel } from '../lib/time';
+import { useI18n, type Locale } from '../i18n';
 import {
   aboutHref,
   contactHref,
@@ -53,21 +54,22 @@ function Breadcrumb({ href, label }: { href: string; label: string }) {
   );
 }
 
-function verifiedDate(value: string): string {
+function verifiedDate(value: string, locale: Locale): string {
   const date = new Date(/^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T12:00:00Z` : value);
   if (Number.isNaN(date.getTime())) return value;
-  return new Intl.DateTimeFormat('en', {
+  return new Intl.DateTimeFormat(locale, {
     dateStyle: 'medium',
     ...(/^\d{4}-\d{2}-\d{2}$/.test(value) ? { timeZone: 'UTC' } : {}),
   }).format(date);
 }
 
 function Sources({ sources }: { sources: readonly { label: string; url: string }[] }) {
+  const { t } = useI18n();
   if (sources.length === 0) return null;
   return (
     <section aria-labelledby="sources-title" className="mt-6 border-t border-rule pt-4">
       <h2 id="sources-title" className="text-sm font-semibold text-ink">
-        Sources
+        {t.pages.sourcesTitle}
       </h2>
       <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-2 text-sm">
         {sources.map((source) => (
@@ -105,6 +107,7 @@ interface DirectoryProps {
  * editorial overview, so the list is useful without opening every page.
  */
 export function HotspotsDirectoryPage({ ranked, now, favorites, onToggleFavorite }: DirectoryProps) {
+  const { t } = useI18n();
   const [query, setQuery] = useState('');
   const [region, setRegion] = useState<'All' | Region>('All');
 
@@ -120,28 +123,25 @@ export function HotspotsDirectoryPage({ ranked, now, favorites, onToggleFavorite
 
   return (
     <article className="py-6">
-      <Breadcrumb href={homeHref} label="Home" />
+      <Breadcrumb href={homeHref} label={t.pages.homeLink} />
       <header className="mt-4">
-        <h1 className={pageTitle}>Pokémon GO hotspot directory</h1>
-        <p className="mt-3 max-w-prose text-sm text-dim">
-          Every reference point PokeNow tracks, with its local clock, current window and a short excerpt from its
-          verified place guide. These are public places and landmarks, not Gym or PokéStop locations.
-        </p>
+        <h1 className={pageTitle}>{t.pages.hotspotsTitle}</h1>
+        <p className="mt-3 max-w-prose text-sm text-dim">{t.pages.hotspotsIntro}</p>
       </header>
 
       <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
         <label className="relative block sm:max-w-xs">
-          <span className="sr-only">Search hotspots</span>
+          <span className="sr-only">{t.pages.searchPlaceholder}</span>
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-faint" aria-hidden />
           <input
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="City, spot or time zone"
+            placeholder={t.pages.searchPlaceholder}
             className="h-11 w-full rounded-md bg-deck pr-3 pl-9 text-ink ring-1 ring-rule placeholder:text-faint focus:ring-dim focus:outline-none"
           />
         </label>
-        <div role="group" aria-label="Filter by region" className="flex flex-wrap gap-2">
+        <div role="group" aria-label={t.list.regionFilter} className="flex flex-wrap gap-2">
           {(['All', ...REGIONS] as const).map((value) => {
             const on = region === value;
             return (
@@ -154,7 +154,7 @@ export function HotspotsDirectoryPage({ ranked, now, favorites, onToggleFavorite
                   on ? 'bg-ink font-semibold text-night' : 'text-dim ring-1 ring-rule hover:text-ink'
                 }`}
               >
-                {value}
+                {value === 'All' ? t.list.all : t.list.regions[value]}
               </button>
             );
           })}
@@ -162,8 +162,7 @@ export function HotspotsDirectoryPage({ ranked, now, favorites, onToggleFavorite
       </div>
 
       <p className="mt-3 text-xs text-faint">
-        {filtered.length} of {ranked.length} hotspots · times read at{' '}
-        {now.toISOString().slice(11, 16)} UTC.
+        {filtered.length} / {ranked.length} · {now.toISOString().slice(11, 16)} {t.nav.utc}
       </p>
 
       <ul className="mt-4 divide-y divide-rule border-y border-rule">
@@ -202,7 +201,7 @@ export function HotspotsDirectoryPage({ ranked, now, favorites, onToggleFavorite
 
               <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
                 <a href={spotHref(hotspot.id)} className="font-medium text-ink underline underline-offset-4 hover:text-gold">
-                  Open {hotspot.city} place guide
+                  {t.list.details(hotspot.city)}
                 </a>
                 <FavoriteButton
                   hotspotId={hotspot.id}
@@ -216,9 +215,7 @@ export function HotspotsDirectoryPage({ ranked, now, favorites, onToggleFavorite
       </ul>
 
       {filtered.length === 0 && (
-        <p className="mt-6 text-sm text-ink">
-          No hotspot matches that search. Try a city name, a country code or an IANA time zone.
-        </p>
+        <p className="mt-6 text-sm text-ink">{t.pages.noSpotsMatch}</p>
       )}
     </article>
   );
@@ -230,18 +227,17 @@ export function HotspotsDirectoryPage({ ranked, now, favorites, onToggleFavorite
 
 /** Guide index, or one full article when a valid slug is passed. */
 export function GuidesPage({ slug }: { slug?: string }) {
+  const { t, locale } = useI18n();
   if (slug) {
     const guide = getGuide(slug);
     if (!guide) {
       return (
         <article className="py-6">
-          <Breadcrumb href={guidesHref} label="Guides" />
-          <h1 className={`${pageTitle} mt-4`}>Guide not found</h1>
-          <p className={`${prose} mt-3`}>
-            There is no guide with the address “{slug}”. The index lists every published guide.
-          </p>
+          <Breadcrumb href={guidesHref} label={t.nav.guides} />
+          <h1 className={`${pageTitle} mt-4`}>{t.pages.guideNotFound}</h1>
+          <p className={`${prose} mt-3`}>{t.pages.notFoundBody(`“${slug}”`)}</p>
           <a href={guidesHref} className="mt-4 inline-block font-medium text-ink underline underline-offset-4">
-            Browse the guide index
+            {t.pages.backToGuides}
           </a>
         </article>
       );
@@ -251,13 +247,11 @@ export function GuidesPage({ slug }: { slug?: string }) {
 
   return (
     <article className="py-6">
-      <Breadcrumb href={homeHref} label="Home" />
+      <Breadcrumb href={homeHref} label={t.pages.homeLink} />
       <header className="mt-4">
-        <h1 className={pageTitle}>Guides</h1>
-        <p className="mt-3 max-w-prose text-sm text-dim">
-          Original, practical articles about event timing, time zones, the ranking and finding a local community.
-          Each one is dated and lists its sources.
-        </p>
+        <h1 className={pageTitle}>{t.pages.guidesTitle}</h1>
+        <p className="mt-3 max-w-prose text-sm text-dim">{t.pages.guidesIntro}</p>
+        {locale !== 'en' && <p className="mt-1 text-xs text-faint">{t.spotGuide.englishContentNote}</p>}
       </header>
 
       <ul className="mt-6 divide-y divide-rule border-y border-rule">
@@ -270,7 +264,7 @@ export function GuidesPage({ slug }: { slug?: string }) {
             </h2>
             <p className="mt-1 max-w-prose text-sm leading-relaxed text-dim">{guide.summary}</p>
             <p className="mt-2 text-xs text-faint">
-              {guide.readingMinutes} min read · Last verified {verifiedDate(guide.lastVerified)}
+              {t.pages.minRead(guide.readingMinutes)} · {t.spotGuide.lastVerified(verifiedDate(guide.lastVerified, locale))}
             </p>
           </li>
         ))}
@@ -280,19 +274,21 @@ export function GuidesPage({ slug }: { slug?: string }) {
 }
 
 function GuideArticleView({ slug }: { slug: string }) {
+  const { t, locale } = useI18n();
   const guide = getGuide(slug);
   if (!guide) return null;
   const related = GUIDES.filter((entry) => entry.slug !== guide.slug).slice(0, 3);
 
   return (
     <article className="py-6">
-      <Breadcrumb href={guidesHref} label="Guides" />
+      <Breadcrumb href={guidesHref} label={t.nav.guides} />
       <header className="mt-4">
         <h1 className={pageTitle}>{guide.title}</h1>
         <p className="mt-3 max-w-prose text-base leading-relaxed text-dim">{guide.summary}</p>
         <p className="mt-2 text-xs text-faint">
-          {guide.readingMinutes} min read · Last verified {verifiedDate(guide.lastVerified)}
+          {t.pages.minRead(guide.readingMinutes)} · {t.spotGuide.lastVerified(verifiedDate(guide.lastVerified, locale))}
         </p>
+        {locale !== 'en' && <p className="mt-1 text-xs text-faint">{t.spotGuide.englishContentNote}</p>}
       </header>
 
       <div className="mt-8 space-y-8">
@@ -326,7 +322,7 @@ function GuideArticleView({ slug }: { slug: string }) {
 
       <section aria-labelledby="related-guides-title" className="mt-8 border-t border-rule pt-4">
         <h2 id="related-guides-title" className="text-sm font-semibold text-ink">
-          Related guides
+          {t.pages.relatedGuides}
         </h2>
         <ul className="mt-2 space-y-1.5 text-sm">
           {related.map((entry) => (
@@ -346,16 +342,17 @@ function GuideArticleView({ slug }: { slug: string }) {
 /* Methodology                                                         */
 /* ------------------------------------------------------------------ */
 
-const TIE_BREAK_ORDER = [
-  'Scheduled event before a local-time estimate',
-  'Better arrival tier',
-  'Next window opens sooner',
-  'Shorter cooldown wait (10-minute buckets)',
-  'Closer to your last action',
-  'Stable hotspot id (alphabetical)',
+const TIE_BREAK_KEYS = [
+  'scheduledEvent',
+  'tier',
+  'soonestWindow',
+  'shorterWait',
+  'closerDistance',
+  'alphabeticalId',
 ] as const;
 
 export function MethodologyPage({ feedStatus }: { feedStatus?: FeedState }) {
+  const { t, locale } = useI18n();
   const rankingStatus: NonNullable<ScoredHotspot['scheduleStatus']> =
     feedStatus?.status === 'ready' ? (feedStatus.events.length > 0 ? 'feed' : 'feed-empty') : 'fallback-weekly';
   const cards = [
@@ -367,13 +364,11 @@ export function MethodologyPage({ feedStatus }: { feedStatus?: FeedState }) {
 
   return (
     <article className="py-6">
-      <Breadcrumb href={homeHref} label="Home" />
+      <Breadcrumb href={homeHref} label={t.pages.homeLink} />
       <header className="mt-4">
-        <h1 className={pageTitle}>Methodology</h1>
-        <p className="mt-3 max-w-prose text-sm leading-relaxed text-dim">
-          How a spot gets its rank, what the data actually is, and what PokeNow cannot tell you. Everything here is a
-          planning model built from clock times and a community schedule; none of it is live player telemetry.
-        </p>
+        <h1 className={pageTitle}>{t.pages.methodologyTitle}</h1>
+        <p className="mt-3 max-w-prose text-sm leading-relaxed text-dim">{t.pages.methodologyIntro}</p>
+        {locale !== 'en' && <p className="mt-1 text-xs text-faint">{t.spotGuide.englishContentNote}</p>}
       </header>
 
       <section aria-labelledby="tiers-title" className="mt-8">
@@ -423,8 +418,8 @@ export function MethodologyPage({ feedStatus }: { feedStatus?: FeedState }) {
           it guarantees stable output for identical inputs.
         </p>
         <ol className="mt-3 max-w-prose list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-dim">
-          {TIE_BREAK_ORDER.map((rule) => (
-            <li key={rule}>{rule}</li>
+          {TIE_BREAK_KEYS.map((key) => (
+            <li key={key}>{t.why.tieReasons[key]}</li>
           ))}
         </ol>
       </section>
@@ -482,7 +477,7 @@ export function MethodologyPage({ feedStatus }: { feedStatus?: FeedState }) {
 
       <section aria-labelledby="transparency-title" className="mt-10">
         <h2 id="transparency-title" className={sectionTitle}>
-          Data and method cards
+          {t.pages.dataMethodCardsTitle}
         </h2>
         <div className="mt-3 grid gap-4 lg:grid-cols-2">
           {cards.map((info) => (
@@ -499,16 +494,14 @@ export function MethodologyPage({ feedStatus }: { feedStatus?: FeedState }) {
 /* ------------------------------------------------------------------ */
 
 export function AboutPage() {
+  const { t, locale } = useI18n();
   return (
     <article className="py-6">
-      <Breadcrumb href={homeHref} label="Home" />
+      <Breadcrumb href={homeHref} label={t.pages.homeLink} />
       <header className="mt-4">
-        <h1 className={pageTitle}>About PokeNow</h1>
-        <p className="mt-3 max-w-prose text-sm leading-relaxed text-dim">
-          PokeNow is a small, independent utility for figuring out where the local raid window is open right now. It
-          shows each hotspot’s real local clock, the community event schedule, and a cooldown-aware ranking. It has no
-          account system and no backend database.
-        </p>
+        <h1 className={pageTitle}>{t.pages.aboutTitle}</h1>
+        <p className="mt-3 max-w-prose text-sm leading-relaxed text-dim">{t.pages.aboutIntro}</p>
+        {locale !== 'en' && <p className="mt-1 text-xs text-faint">{t.spotGuide.englishContentNote}</p>}
       </header>
 
       <section aria-labelledby="independent-title" className="mt-8">
@@ -588,32 +581,32 @@ export function AboutPage() {
 
       <section aria-labelledby="more-title" className="mt-8 border-t border-rule pt-4">
         <h2 id="more-title" className="text-sm font-semibold text-ink">
-          Explore
+          {t.why.footerExplore}
         </h2>
         <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1.5 text-sm">
           <li>
             <a href={hotspotsHref} className="text-dim underline underline-offset-4 hover:text-ink">
-              Hotspot directory
+              {t.pages.hotspotsTitle}
             </a>
           </li>
           <li>
             <a href={guidesHref} className="text-dim underline underline-offset-4 hover:text-ink">
-              Guides
+              {t.nav.guides}
             </a>
           </li>
           <li>
             <a href={methodologyHref} className="text-dim underline underline-offset-4 hover:text-ink">
-              Methodology
+              {t.nav.methodology}
             </a>
           </li>
           <li>
             <a href={eventsHref} className="text-dim underline underline-offset-4 hover:text-ink">
-              Events
+              {t.nav.events}
             </a>
           </li>
           <li>
             <a href={timelineHref} className="text-dim underline underline-offset-4 hover:text-ink">
-              Timeline
+              {t.nav.timeline}
             </a>
           </li>
         </ul>
@@ -627,23 +620,22 @@ export function AboutPage() {
 /* ------------------------------------------------------------------ */
 
 export function ContactPage() {
+  const { t, locale } = useI18n();
   const issuesUrl = `${CONFIG.githubUrl}/issues/new/choose`;
   const linkClass = 'font-medium text-ink underline underline-offset-4 hover:text-gold';
 
   return (
     <article className="py-6">
-      <Breadcrumb href={homeHref} label="Home" />
+      <Breadcrumb href={homeHref} label={t.pages.homeLink} />
       <header className="mt-4">
-        <h1 className={pageTitle}>Contact and corrections</h1>
-        <p className="mt-3 max-w-prose text-sm leading-relaxed text-dim">
-          PokeNow has no support inbox, no phone number and no account system. Reports go to a public, reviewed
-          queue: either the in-site form (when configured) or the repository’s issue forms.
-        </p>
+        <h1 className={pageTitle}>{t.pages.contactTitle}</h1>
+        <p className="mt-3 max-w-prose text-sm leading-relaxed text-dim">{t.pages.contactIntro}</p>
+        {locale !== 'en' && <p className="mt-1 text-xs text-faint">{t.spotGuide.englishContentNote}</p>}
       </header>
 
       <section aria-labelledby="report-title" className="mt-8">
         <h2 id="report-title" className={sectionTitle}>
-          What you can report
+          {t.pages.contactWhatTitle}
         </h2>
         <ul className="mt-2 max-w-prose list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-dim">
           <li>Hotspot coordinates that are wrong, outdated or point at a place the public cannot enter.</li>
@@ -656,43 +648,43 @@ export function ContactPage() {
 
       <section aria-labelledby="channels-title" className="mt-8">
         <h2 id="channels-title" className={sectionTitle}>
-          Where to send it
+          {t.pages.contactWhereTitle}
         </h2>
         <ul className="mt-3 divide-y divide-rule border-y border-rule text-sm">
           <li className="flex flex-col gap-1 py-3 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
             <div>
-              <p className="font-semibold text-ink">Place or coordinate error</p>
-              <p className="text-dim">Report an outdated hotspot, access problem or wrong pin.</p>
+              <p className="font-semibold text-ink">{t.pages.contactPlaceError}</p>
+              <p className="text-dim">{t.pages.contactPlaceErrorDesc}</p>
             </div>
             <ReportLink kind="spot-error" className={`${linkClass} shrink-0`}>
-              Report a place error
+              {t.pages.contactReportPlace}
             </ReportLink>
           </li>
           <li className="flex flex-col gap-1 py-3 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
             <div>
-              <p className="font-semibold text-ink">Translation problem</p>
-              <p className="text-dim">Point at the label and suggest a better wording.</p>
+              <p className="font-semibold text-ink">{t.pages.contactTranslation}</p>
+              <p className="text-dim">{t.pages.contactTranslationDesc}</p>
             </div>
             <ReportLink kind="translation" className={`${linkClass} shrink-0`}>
-              Report a translation
+              {t.pages.contactReportTranslation}
             </ReportLink>
           </li>
           <li className="flex flex-col gap-1 py-3 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
             <div>
-              <p className="font-semibold text-ink">Community listing</p>
-              <p className="text-dim">Add a public, active group or flag one that no longer works.</p>
+              <p className="font-semibold text-ink">{t.pages.contactCommunity}</p>
+              <p className="text-dim">{t.pages.contactCommunityDesc}</p>
             </div>
             <ReportLink kind="community" className={`${linkClass} shrink-0`}>
-              Suggest a community
+              {t.pages.contactSuggestCommunity}
             </ReportLink>
           </li>
           <li className="flex flex-col gap-1 py-3 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
             <div>
-              <p className="font-semibold text-ink">Anything else</p>
-              <p className="text-dim">Schedule issues, methodology questions or general feedback.</p>
+              <p className="font-semibold text-ink">{t.pages.contactOther}</p>
+              <p className="text-dim">{t.pages.contactOtherDesc}</p>
             </div>
             <a href={issuesUrl} target="_blank" rel="noopener noreferrer" className={`${linkClass} shrink-0`}>
-              GitHub Issues
+              {t.spotGuide.githubIssue}
             </a>
           </li>
         </ul>
@@ -712,27 +704,25 @@ export function ContactPage() {
 
 /** Honest 404: keeps the requested path on screen and offers real routes out. */
 export function NotFoundPage({ pathname }: { pathname: string }) {
+  const { t } = useI18n();
   const safePath = pathname || '/';
   return (
     <article className="py-10">
       <p className="text-sm font-semibold text-hot">404</p>
-      <h1 className={`${pageTitle} mt-2`}>This page was not found</h1>
-      <p className="mt-3 max-w-prose text-sm leading-relaxed text-dim">
-        PokeNow could not find anything at <code className="break-all font-sans text-ink">{safePath}</code>. The
-        address may be mistyped, or the page may have moved. Nothing was redirected.
-      </p>
+      <h1 className={`${pageTitle} mt-2`}>{t.pages.notFoundTitle}</h1>
+      <p className="mt-3 max-w-prose text-sm leading-relaxed text-dim">{t.pages.notFoundBody(safePath)}</p>
 
-      <nav aria-label="Helpful pages" className="mt-6">
+      <nav aria-label={t.pages.notFoundTitle} className="mt-6">
         <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
           {[
-            { href: homeHref, label: 'Home' },
-            { href: hotspotsHref, label: 'Hotspot directory' },
-            { href: eventsHref, label: 'Events' },
-            { href: timelineHref, label: 'Timeline' },
-            { href: guidesHref, label: 'Guides' },
-            { href: methodologyHref, label: 'Methodology' },
-            { href: aboutHref, label: 'About' },
-            { href: contactHref, label: 'Contact' },
+            { href: homeHref, label: t.pages.homeLink },
+            { href: hotspotsHref, label: t.pages.hotspotsTitle },
+            { href: eventsHref, label: t.nav.events },
+            { href: timelineHref, label: t.nav.timeline },
+            { href: guidesHref, label: t.nav.guides },
+            { href: methodologyHref, label: t.nav.methodology },
+            { href: aboutHref, label: t.nav.about },
+            { href: contactHref, label: t.nav.contact },
           ].map((entry) => (
             <li key={entry.href}>
               <a href={entry.href} className="font-medium text-ink underline underline-offset-4 hover:text-gold">
