@@ -91,6 +91,11 @@ export function RoutePlanner({
             )}
           </p>
           <p className="mt-1 max-w-prose text-xs text-faint">{t.route.note}</p>
+          <p className="mt-2 max-w-prose text-xs leading-relaxed text-faint">
+            Distances are straight-line estimates. The wait is an unofficial community cooldown hint, not a rule and
+            not real-world travel time; it guarantees no account safety and no Terms of Service compliance. Prefer
+            local in-person play, official Remote Raid Passes or Campfire.
+          </p>
         </>
       )}
     </section>

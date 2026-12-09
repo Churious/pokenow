@@ -3,7 +3,7 @@ import type { ScoredHotspot, TravelState } from '../types';
 import type { SpotTagKind, SpotTagsMap } from '../lib/tags';
 import { formatClock, getUtcOffsetLabel } from '../lib/time';
 import { formatCoords } from '../lib/geo';
-import { spotHref } from '../lib/routes';
+import { methodologyHref, spotHref } from '../lib/routes';
 import { useI18n } from '../i18n';
 import type { Messages } from '../i18n/types';
 import { CopyCoordsButton } from './CopyCoordsButton';
@@ -25,6 +25,89 @@ function arrivalSentence(s: ScoredHotspot, t: Messages, dur: (n: number) => stri
       ? t.best.peakThenGolden(dur(s.secondsUntilNextWindow))
       : t.best.peakEndsIn(dur(s.secondsLeftInWindow));
   return t.best.allQuiet(dur(s.plan.secondsUntilUsable));
+}
+
+/** Plain-language reason, separating a schedule fact from a local-time estimate. */
+function reasonText(s: ScoredHotspot, dur: (n: number) => string): string {
+  const reason = s.reason;
+  if (!reason) return 'Ranked from each hotspot’s local clock and the community event schedule.';
+
+  if (reason.kind === 'golden-estimate') {
+    return reason.endsInSeconds !== undefined
+      ? `The 18:00–19:00 local evening window is open, ${dur(reason.endsInSeconds)} left. No scheduled event is confirmed for this date.`
+      : 'The 18:00–19:00 local evening window is open. No scheduled event is confirmed for this date.';
+  }
+  if (reason.kind === 'peak-estimate') {
+    return reason.endsInSeconds !== undefined
+      ? `Inside the 11:00–20:00 local peak window, ${dur(reason.endsInSeconds)} left.`
+      : 'Inside the 11:00–20:00 local peak window.';
+  }
+  if (reason.kind === 'upcoming-estimate') {
+    return `No window is open now; this spot reaches its next one first, in ${dur(reason.startsInSeconds ?? s.secondsUntilNextWindow)}.`;
+  }
+
+  const name =
+    reason.kind === 'raid-hour'
+      ? 'Raid Hour'
+      : reason.kind === 'spotlight-hour'
+        ? 'Spotlight Hour'
+        : (reason.eventName ?? 'A scheduled event');
+  if (reason.endsInSeconds !== undefined) return `${name} is scheduled now, ${dur(reason.endsInSeconds)} left.`;
+  if (reason.startsInSeconds !== undefined) return `${name} starts in ${dur(reason.startsInSeconds)}.`;
+  return `${name} is scheduled now.`;
+}
+
+/** What the ranking actually reads, in the order the engine applies it. */
+function dataBasisLabel(s: ScoredHotspot): string {
+  const basis = s.reason?.dataBasis;
+  if (basis === 'event-schedule') return 'Event schedule + local-time estimate';
+  if (basis === 'schedule-plus-estimate') return 'Weekly event pattern + local-time estimate';
+  return 'Local-time estimate only';
+}
+
+const TIE_BREAKER_TEXT = {
+  'scheduled-event': 'a scheduled event outranks a local-time estimate',
+  tier: 'a higher arrival tier won',
+  'soonest-window': 'its next window opens sooner',
+  'shorter-wait': 'it has the shorter cooldown wait',
+  'closer-distance': 'it is closer to your last action',
+  'alphabetical-id': 'the inputs were identical, so the stable id decided',
+} as const;
+
+function WhyRecommended({ best }: { best: ScoredHotspot }) {
+  const { dur } = useI18n();
+  const tie = best.reason?.tieBreaker;
+
+  return (
+    <div className="mt-4 max-w-prose border-l-2 border-rule pl-3 text-xs leading-relaxed">
+      <p className="text-[11px] font-bold tracking-wide text-faint uppercase">Why recommended</p>
+      <dl className="mt-1.5 space-y-1">
+        <div className="flex flex-wrap gap-x-2">
+          <dt className="shrink-0 text-dim">Reason</dt>
+          <dd className="min-w-0 text-ink">{reasonText(best, dur)}</dd>
+        </div>
+        <div className="flex flex-wrap gap-x-2">
+          <dt className="shrink-0 text-dim">Data basis</dt>
+          <dd className="min-w-0 text-ink">{dataBasisLabel(best)}</dd>
+        </div>
+        <div className="flex flex-wrap gap-x-2">
+          <dt className="shrink-0 text-dim">Live player activity</dt>
+          <dd className="min-w-0 text-ink">Not available. PokeNow measures no player counts or lobby sizes.</dd>
+        </div>
+        {tie && (
+          <div className="flex flex-wrap gap-x-2">
+            <dt className="shrink-0 text-dim">Tie-breaker</dt>
+            <dd className="min-w-0 text-dim">
+              Ahead of the next spot because {TIE_BREAKER_TEXT[tie]}.
+            </dd>
+          </div>
+        )}
+      </dl>
+      <a href={methodologyHref} className="mt-1.5 inline-block font-medium text-ink underline underline-offset-4 hover:text-gold">
+        How ranking works
+      </a>
+    </div>
+  );
 }
 
 /** The recommendation: the 24-hour dial plus the best spot's details. */
@@ -100,6 +183,8 @@ export function BestSpot({
         </div>
 
         <p className="mt-3 max-w-prose text-ink">{arrivalSentence(best, t, dur)}</p>
+
+        <WhyRecommended best={best} />
 
         <div className="mt-4 flex flex-wrap items-center gap-3 md:mt-5">
           <code className="font-sans text-lg font-semibold text-ink select-all">{formatCoords(hotspot)}</code>
