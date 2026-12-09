@@ -13,7 +13,11 @@
  * visitor we report it in their own zone, and whether it still runs elsewhere.
  */
 
-import type { EventCalendar } from '../types';
+import type { EventCalendar, LocalClock, ScheduledEventWindow } from '../types';
+import { getLocalClock, wallClockToInstant, zoneOffsetMinutes } from './time';
+
+// Re-exported for callers that used the schedule-local helper before it moved to lib/time.ts.
+export { zoneOffsetMinutes };
 
 export const FEED_URL = 'https://raw.githubusercontent.com/bigfoott/ScrapedDuck/data/events.min.json';
 export const FEED_SOURCE_URL = 'https://leekduck.com/events/';
@@ -112,32 +116,9 @@ export function parseFeed(raw: unknown): GoEvent[] {
   return out;
 }
 
-const MINUTE = 60_000;
 /** Latest civil time-zone offset in use (minutes east of UTC): UTC−12. */
 const LATEST_OFFSET = -12 * 60;
-
-const offsetFormatters = new Map<string, Intl.DateTimeFormat>();
-
-/** Offset of `timeZone` from UTC at `instant`, in minutes east of UTC. */
-export function zoneOffsetMinutes(instant: number, timeZone: string): number {
-  let f = offsetFormatters.get(timeZone);
-  if (!f) {
-    f = new Intl.DateTimeFormat('en-US', {
-      timeZone,
-      hourCycle: 'h23',
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-    });
-    offsetFormatters.set(timeZone, f);
-  }
-  const p = Object.fromEntries(f.formatToParts(instant).map((x) => [x.type, x.value]));
-  const asUtc = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute, +p.second);
-  return Math.round((asUtc - Math.floor(instant / 1000) * 1000) / MINUTE);
-}
+const MINUTE = 60_000;
 
 const isUtc = (s: string) => s.endsWith('Z');
 
@@ -148,12 +129,7 @@ function wallMs(s: string): number {
 
 /** The instant a feed time happens in `timeZone` (DST-aware); global times are returned as-is. */
 export function instantIn(s: string, timeZone: string): number {
-  if (isUtc(s)) return Date.parse(s);
-  const wall = wallMs(s);
-  let instant = wall - zoneOffsetMinutes(wall, timeZone) * MINUTE;
-  // One correction step handles a DST change between the guess and the answer.
-  instant = wall - zoneOffsetMinutes(instant, timeZone) * MINUTE;
-  return instant;
+  return isUtc(s) ? Date.parse(s) : wallClockToInstant(wallMs(s), timeZone);
 }
 
 export type EventState =
@@ -206,17 +182,93 @@ export const isLocalTime = (e: GoEvent) => !isUtc(e.start);
 
 /**
  * Local dates of the 18:00 Raid Hours / Spotlight Hours in the feed, for the
- * ranking labels. Returns null when the feed has none (then the weekly rule applies).
+ * ranking labels, plus the full start/end windows of every event we rank on.
+ *
+ * Returns null only when the feed has no events at all (nothing is known about
+ * any date). A non-empty feed always yields `source: 'feed'`, even when no date
+ * has an 18:00 event: that is a confirmed "no scheduled hourly event", which the
+ * ranking must never replace with the weekly Wednesday/Thursday rule.
  */
 export function calendarFrom(events: readonly GoEvent[]): EventCalendar | null {
+  if (events.length === 0) return null;
+
   const raidHour = new Set<string>();
   const spotlight = new Set<string>();
+  const windows: ScheduledEventWindow[] = [];
+
   for (const e of events) {
-    if (!isLocalTime(e) || wallClock(e.start) !== '18:00') continue;
-    if (e.kind === 'raid-hour') raidHour.add(wallDate(e.start));
-    else if (e.kind === 'spotlight') spotlight.add(wallDate(e.start));
+    const local = isLocalTime(e);
+    if (local && wallClock(e.start) === '18:00') {
+      if (e.kind === 'raid-hour') raidHour.add(wallDate(e.start));
+      else if (e.kind === 'spotlight') spotlight.add(wallDate(e.start));
+    }
+    // Raid bosses are a roster, not a play window; every other kind is a window.
+    if (e.kind !== 'raid-bosses') {
+      windows.push({
+        id: e.id,
+        kind: e.kind,
+        name: e.name,
+        start: e.start,
+        end: e.end,
+        link: e.link,
+      });
+    }
   }
-  return raidHour.size || spotlight.size ? { raidHour, spotlight } : null;
+
+  windows.sort((a, b) => a.start.localeCompare(b.start) || a.id.localeCompare(b.id));
+  return { raidHour, spotlight, windows, source: 'feed' };
+}
+
+/** A feed window resolved to instants in one place's time zone. */
+export interface ActiveEventWindow {
+  window: ScheduledEventWindow;
+  startsAt: number;
+  endsAt: number;
+}
+
+/** When several windows overlap, the more specific event wins. */
+const WINDOW_PRIORITY: Record<ScheduledEventWindow['kind'], number> = {
+  'raid-hour': 0,
+  'raid-day': 1,
+  'community-day': 2,
+  spotlight: 3,
+  event: 4,
+};
+
+/**
+ * The scheduled feed window running right now at a place, if any. `clock` may be
+ * passed when the caller already has it (the ranking runs every second).
+ */
+export function activeScheduledWindow(
+  calendar: EventCalendar | undefined,
+  timeZone: string,
+  now: Date,
+  clock?: LocalClock,
+): ActiveEventWindow | null {
+  const windows = calendar?.windows;
+  if (!windows || windows.length === 0) return null;
+
+  const local = clock ?? getLocalClock(now, timeZone);
+  const t = now.getTime();
+  let best: ActiveEventWindow | null = null;
+
+  for (const window of windows) {
+    // Cheap date filter first: local wall-clock events can only run on the
+    // dates they announce, so we skip the offset maths for most windows.
+    if (!isUtc(window.start) && (local.ymd < wallDate(window.start) || local.ymd > wallDate(window.end))) continue;
+    const startsAt = instantIn(window.start, timeZone);
+    const endsAt = instantIn(window.end, timeZone);
+    if (t < startsAt || t >= endsAt) continue;
+    if (
+      !best ||
+      WINDOW_PRIORITY[window.kind] < WINDOW_PRIORITY[best.window.kind] ||
+      (WINDOW_PRIORITY[window.kind] === WINDOW_PRIORITY[best.window.kind] && startsAt < best.startsAt)
+    ) {
+      best = { window, startsAt, endsAt };
+    }
+  }
+
+  return best;
 }
 
 /** Next (or current) feed event of `kind` at a place in `timeZone`: live with time left, or time until it starts. */
