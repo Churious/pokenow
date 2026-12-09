@@ -1,15 +1,21 @@
 /**
  * PokeNow report Worker (Cloudflare Workers, module syntax, no build step).
  *
- * Lets visitors without a GitHub account send a translation problem, a
- * hotspot suggestion or a community listing request from the site. Each report becomes a GitHub issue in the
- * PokeNow repository, so the maintainer reviews everything in one place.
+ * Lets visitors without a GitHub account send a translation problem, a hotspot
+ * suggestion, a community listing request or a spot-error report from the site. Each report becomes a
+ * GitHub issue in the PokeNow repository, so the maintainer reviews everything in one place.
  *
  *   browser form ──POST /report──▶ this Worker ──▶ Turnstile check ──▶ GitHub issue
+ *
+ * It also counts anonymous live "spot tags" (busy / weather / event) for
+ * one hour, with IP rate limiting that never stores a raw address:
+ *
+ *   browser ──POST /tags──▶ this Worker ──▶ SHA-256(IP + UTC date + salt)[0..24] in KV
  *
  * Settings (Workers → your worker → Settings → Variables and Secrets):
  *   ISSUE_TOKEN       secret  fine-grained token: this repo only, "Issues: Read and write"
  *   TURNSTILE_SECRET  secret  Turnstile secret key for the site
+ *   RATE_LIMIT_SALT   secret  optional salt for the tag rate-limit hashes (recommended)
  *   GITHUB_REPO       text    e.g. "Churious/pokenow"
  *   ALLOWED_ORIGINS   text    comma-separated, e.g. "https://pokenow.cc"
  *
@@ -25,6 +31,58 @@ const LOCALES = ['en', 'fr', 'de', 'it', 'es', 'es-419', 'pt-BR', 'tr', 'id', 'k
 const REGIONS = ['Asia-Pacific', 'Europe & Middle East', 'Americas'];
 /** Same options as .github/ISSUE_TEMPLATE/community.yml. */
 export const PLATFORMS = ['Discord', 'KakaoTalk Open Chat', 'LINE', 'Telegram', 'WhatsApp', 'Other'];
+
+/**
+ * Exact ids from `src/data/hotspots.ts`. The Worker has no build step, so this
+ * list is duplicated; `report-worker.test.js` fails when it drifts from HOTSPOTS.
+ * Unknown ids are rejected, so a typo can't create a tag bucket no spot page reads.
+ */
+export const ALLOWED_SPOT_IDS = new Set([
+  'pier-39',
+  'rose-bowl',
+  'new-york-midtown',
+  'chancay',
+  'sao-paulo-consolacao',
+  'seville-setas',
+  'zaragoza',
+  'budapest',
+  'larissa',
+  'izmir-bornova',
+  'dubai-marina',
+  'singapore-marina-bay',
+  'taipei-main-station',
+  'seoul-city-hall',
+  'osaka-tennoji',
+  'nagoya-tsurumai',
+  'tokyo-harajuku',
+  'sydney-circular-quay',
+  'auckland-aotea-square',
+]);
+
+/** Tag kinds the site may submit. `busy` / `weather` stay for older clients. */
+export const VALID_TAGS = new Set(['busy', 'weather', 'event']);
+
+/** Spot-error categories (see the spot page report link). */
+export const SPOT_ERROR_CATEGORIES = ['coordinates', 'access', 'hours', 'schedule', 'other'];
+const SPOT_ERROR_LABELS = {
+  coordinates: 'Wrong or outdated coordinates',
+  access: 'Access restrictions',
+  hours: 'Unavailable / wrong hours',
+  schedule: 'Event schedule is wrong',
+  other: 'Other factual error',
+};
+
+export const TAG_TTL_SECONDS = 3600; // 1 hour, same as TAG_TTL_MS in src/lib/tags.ts
+export const MIN_TAG_SAMPLE_SIZE = 3; // below this the site labels reports "unverified"
+const TAG_VOTE_COOLDOWN_SECONDS = 900; // 15 minutes per hashed IP + spot + tag
+const TAG_BURST_LIMIT = 12; // tag votes per hashed IP per 15-minute window, all spots
+const TAG_RATE_WINDOW_SECONDS = 900;
+const TAGS_MAX_BODY_BYTES = 4096;
+const RATE_LIMIT_SALT_FALLBACK = 'pokenow-tags-v1';
+const TAGS_INDEX_KEY = 'spot-tags:v1';
+const memTags = new Map();
+const memVotes = new Map();
+const memBurst = new Map();
 
 const str = (v) => (typeof v === 'string' ? v.trim() : '');
 
@@ -188,6 +246,40 @@ export function buildIssue(input) {
     };
   }
 
+  // A spot on the site is wrong: coordinates, access, opening hours or schedule.
+  if (input.type === 'spot-error') {
+    const spotId = str(input.spotId);
+    const category = str(input.category);
+    const details = str(input.details);
+    const source = str(input.source);
+    const page = str(input.page);
+    if (!ALLOWED_SPOT_IDS.has(spotId)) return { error: 'unknown_spot' };
+    if (!SPOT_ERROR_CATEGORIES.includes(category)) return { error: 'bad_category' };
+    if (!details) return { error: 'missing_fields' };
+    if (tooLong(details, 1000) || tooLong(source, 500) || tooLong(page, 300)) {
+      return { error: 'too_long' };
+    }
+    const safePage = /^https:\/\/[^\s]+$/.test(page) ? page : '';
+    return {
+      title: `[Spot error] ${titleSafe(spotId, 50)}: ${SPOT_ERROR_LABELS[category]}`,
+      labels: ['spot-error'],
+      body: [
+        '_Sent from the PokeNow site form (no GitHub account)._',
+        '',
+        `**Spot id:** \`${spotId}\``,
+        `**Category:** \`${category}\``,
+        `**Page:** ${safePage ? '`' + safePage.replace(/`/g, '') + '`' : '-'}`,
+        '',
+        '### What is wrong',
+        '',
+        fence(details),
+        ...(source ? ['', '### Source', '', fence(source)] : []),
+        '',
+        '_Maintainer: open the spot page and check `src/data/hotspots.ts` (and the event feed) before changing the data._',
+      ].join('\n'),
+    };
+  }
+
   return { error: 'bad_type' };
 }
 
@@ -207,13 +299,70 @@ function cors(origin, env) {
     : null;
 }
 
-const TAG_TTL_SECONDS = 3600; // 1 hour
-const TAG_VOTE_COOLDOWN_SECONDS = 900; // 15 minutes per IP + spot + tag
-const VALID_TAGS = new Set(['busy', 'weather']);
-const SPOT_ID_RE = /^[a-z0-9-]{2,50}$/;
-const TAGS_INDEX_KEY = 'spot-tags:v1';
-const memTags = new Map();
-const memVotes = new Map();
+/** UTC day key, so a hash can't be used to follow one visitor across days. */
+export function utcDay(now = Date.now()) {
+  return new Date(now).toISOString().slice(0, 10);
+}
+
+/**
+ * Privacy-preserving rate-limit id: SHA-256(salt | UTC date | IP), 24 hex chars.
+ * Raw addresses never reach KV keys, memory maps or logs, and the daily salt
+ * component keeps the value from being a stable long-term identifier.
+ */
+export async function hashIp(ip, salt, now = Date.now()) {
+  if (!ip) return '';
+  const mixed = `${salt || RATE_LIMIT_SALT_FALLBACK}|${utcDay(now)}|${ip}`;
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(mixed));
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0'))
+    .join('')
+    .slice(0, 24);
+}
+
+function windowIndex(now) {
+  return Math.floor(now / (TAG_RATE_WINDOW_SECONDS * 1000));
+}
+
+/**
+ * Per-(hashed IP, spot, tag) 15-minute cooldown plus a cross-spot burst cap.
+ * Returns 'ok' | 'cooldown' | 'rate_limited'.
+ */
+async function recordTagVote(env, ipHash, spotId, tag, now = Date.now()) {
+  if (!ipHash) return 'ok';
+  const cooldownKey = `vote:${ipHash}:${spotId}:${tag}`;
+  const burstKey = `burst:${ipHash}:${windowIndex(now)}`;
+
+  if (env?.SPOT_TAGS) {
+    const [cooldown, burst] = await Promise.all([env.SPOT_TAGS.get(cooldownKey), env.SPOT_TAGS.get(burstKey)]);
+    if (cooldown) return 'cooldown';
+    const used = Number(burst || 0);
+    if (Number.isFinite(used) && used >= TAG_BURST_LIMIT) return 'rate_limited';
+    await Promise.all([
+      env.SPOT_TAGS.put(cooldownKey, '1', { expirationTtl: TAG_VOTE_COOLDOWN_SECONDS }),
+      env.SPOT_TAGS.put(burstKey, String(used + 1), { expirationTtl: TAG_RATE_WINDOW_SECONDS }),
+    ]);
+    return 'ok';
+  }
+
+  const cooldownUntil = memVotes.get(cooldownKey);
+  if (cooldownUntil && cooldownUntil > now) return 'cooldown';
+  const used = memBurst.get(burstKey) ?? 0;
+  if (used >= TAG_BURST_LIMIT) return 'rate_limited';
+  memVotes.set(cooldownKey, now + TAG_VOTE_COOLDOWN_SECONDS * 1000);
+  memBurst.set(burstKey, used + 1);
+  pruneMemory(now);
+  return 'ok';
+}
+
+/** Keeps the in-memory fallback (tests, local `wrangler dev` without KV) bounded. */
+function pruneMemory(now) {
+  if (memVotes.size > 5000) {
+    for (const [key, until] of memVotes) if (until <= now) memVotes.delete(key);
+  }
+  if (memBurst.size > 5000) {
+    const current = windowIndex(now);
+    for (const key of memBurst.keys()) if (!key.endsWith(`:${current}`)) memBurst.delete(key);
+  }
+}
 
 function pruneExpiredTags(rawTags, now = Date.now()) {
   const cutoff = now - TAG_TTL_SECONDS * 1000;
@@ -221,13 +370,13 @@ function pruneExpiredTags(rawTags, now = Date.now()) {
   for (const [spotId, entry] of Object.entries(rawTags || {})) {
     if (!entry || typeof entry !== 'object') continue;
     const next = {};
-    for (const key of ['busy', 'weather']) {
+    for (const key of VALID_TAGS) {
       const item = entry[key];
       if (item && typeof item.count === 'number' && item.count > 0 && typeof item.updatedAt === 'number' && item.updatedAt > cutoff) {
         next[key] = { count: item.count, updatedAt: item.updatedAt };
       }
     }
-    if (next.busy || next.weather) out[spotId] = next;
+    if (Object.keys(next).length > 0) out[spotId] = next;
   }
   return out;
 }
@@ -251,19 +400,17 @@ async function writeAllTags(env, tags) {
   for (const [k, v] of Object.entries(tags)) memTags.set(k, v);
 }
 
-async function canVoteTag(env, ip, spotId, tag, now = Date.now()) {
-  if (!ip) return true;
-  const voteKey = `vote:${ip}:${spotId}:${tag}`;
-  if (env?.SPOT_TAGS) {
-    const exists = await env.SPOT_TAGS.get(voteKey);
-    if (exists) return false;
-    await env.SPOT_TAGS.put(voteKey, '1', { expirationTtl: TAG_VOTE_COOLDOWN_SECONDS });
-    return true;
+/** Reads a JSON body, refusing anything over `maxBytes` (header or actual size). */
+async function readJsonBody(request, maxBytes) {
+  const declared = Number(request.headers.get('Content-Length') || 0);
+  if (Number.isFinite(declared) && declared > maxBytes) return { error: 'too_long' };
+  const raw = await request.text();
+  if (new TextEncoder().encode(raw).length > maxBytes) return { error: 'too_long' };
+  try {
+    return { value: JSON.parse(raw) };
+  } catch {
+    return { error: 'bad_request' };
   }
-  const exp = memVotes.get(voteKey);
-  if (exp && exp > now) return false;
-  memVotes.set(voteKey, now + TAG_VOTE_COOLDOWN_SECONDS * 1000);
-  return true;
 }
 
 const json = (status, data, headers = {}) =>
@@ -312,23 +459,27 @@ async function handle(request, env, origin, headers) {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers });
     if (request.method === 'GET') {
       const tags = await readAllTags(env);
-      return json(200, { tags }, { ...headers, 'Cache-Control': 'public, max-age=15' });
+      return json(
+        200,
+        { tags, ttlSeconds: TAG_TTL_SECONDS, minSampleSize: MIN_TAG_SAMPLE_SIZE },
+        { ...headers, 'Cache-Control': 'public, max-age=15' },
+      );
     }
     if (request.method === 'POST') {
-      let body;
-      try {
-        body = await request.json();
-      } catch {
-        return json(400, { error: 'bad_request' }, headers);
-      }
-      const spotId = str(body?.spotId);
-      const tag = str(body?.tag);
-      if (!SPOT_ID_RE.test(spotId) || !VALID_TAGS.has(tag)) {
-        return json(400, { error: 'bad_request' }, headers);
-      }
-      const ip = request.headers.get('CF-Connecting-IP') || '';
-      const allowed = await canVoteTag(env, ip, spotId, tag);
-      if (!allowed) return json(429, { error: 'cooldown' }, headers);
+      const body = await readJsonBody(request, TAGS_MAX_BODY_BYTES);
+      if (body.error === 'too_long') return json(413, { error: 'too_long' }, headers);
+      if (body.error) return json(400, { error: body.error }, headers);
+
+      const spotId = str(body.value?.spotId);
+      const tag = str(body.value?.tag);
+      if (!ALLOWED_SPOT_IDS.has(spotId)) return json(400, { error: 'unknown_spot' }, headers);
+      if (!VALID_TAGS.has(tag)) return json(400, { error: 'bad_request' }, headers);
+
+      // Only a salted daily hash is ever kept; the raw address stays in this scope.
+      const ipHash = await hashIp(request.headers.get('CF-Connecting-IP'), env.RATE_LIMIT_SALT);
+      const verdict = await recordTagVote(env, ipHash, spotId, tag);
+      if (verdict === 'cooldown') return json(429, { error: 'cooldown' }, headers);
+      if (verdict === 'rate_limited') return json(429, { error: 'rate_limited' }, headers);
 
       const now = Date.now();
       const all = await readAllTags(env, now);
