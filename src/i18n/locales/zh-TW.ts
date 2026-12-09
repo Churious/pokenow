@@ -3,7 +3,19 @@ import type { Messages } from '../types';
 export const zhTW: Messages = {
   languageName: '繁體中文',
   units: { d: '天', h: '小時', m: '分', s: '秒', spaced: false, sep: '', km: '公里', min: '分鐘' },
-  nav: { home: 'PokeNow 首頁', language: '語言', utc: 'UTC' },
+  nav: {
+    home: 'PokeNow 首頁',
+    language: '語言',
+    utc: 'UTC',
+    hotspots: '熱點',
+    events: '活動',
+    timeline: '時間軸',
+    communities: '社群',
+    guides: '指南',
+    methodology: '評分方法',
+    about: '關於 PokeNow',
+    contact: '聯絡我們',
+  },
   status: {
     goldenHour: '黃金時段',
     raidHour: '團體戰時間',
@@ -23,6 +35,9 @@ export const zhTW: Messages = {
     peakEndsIn: (d) => `尖峰時段將在${d}後結束。`,
     allQuiet: (d) => `所有地點都很冷清。這裡最早開始，在${d}後。`,
     dialLabel: '顯示每個地點當地時間的 24 小時錶盤',
+    whyLabel: '推薦原因',
+    liveActivityLabel: '即時玩家活動',
+    notAvailable: '未提供',
   },
   list: {
     title: '所有地點（依推薦排序）',

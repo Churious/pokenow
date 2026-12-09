@@ -3,7 +3,19 @@ import type { Messages } from '../types';
 export const ja: Messages = {
   languageName: '日本語',
   units: { d: '日', h: '時間', m: '分', s: '秒', spaced: false, sep: '', km: 'km', min: '分' },
-  nav: { home: 'PokeNow ホーム', language: '言語', utc: 'UTC' },
+  nav: {
+    home: 'PokeNow ホーム',
+    language: '言語',
+    utc: 'UTC',
+    hotspots: 'スポット',
+    events: 'イベント',
+    timeline: 'タイムライン',
+    communities: 'コミュニティ',
+    guides: 'ガイド',
+    methodology: '算出方法',
+    about: 'PokeNowについて',
+    contact: 'お問い合わせ',
+  },
   status: {
     goldenHour: 'ゴールデンアワー',
     raidHour: 'レイドアワー',
@@ -23,6 +35,9 @@ export const ja: Messages = {
     peakEndsIn: (d) => `ピーク時間帯終了まで${d}。`,
     allQuiet: (d) => `どのスポットも静かです。ここが最初に、${d}後に始まります。`,
     dialLabel: '各スポットの現地時刻を示す24時間ダイヤル',
+    whyLabel: 'おすすめの理由',
+    liveActivityLabel: 'リアルタイムのプレイヤー活動',
+    notAvailable: '提供されていません',
   },
   list: {
     title: '全スポット(おすすめ順)',

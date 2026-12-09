@@ -6,17 +6,17 @@ import { GitHubMark } from './GitHubMark';
 
 /** Plain, crawlable URLs (top-level pages) instead of hash-only tabs. */
 const EXPLORE_LINKS = [
-  { href: './hotspots', label: 'Hotspots' },
-  { href: './events', label: 'Events' },
-  { href: './timeline', label: 'Timeline' },
-  { href: './communities', label: 'Communities' },
-  { href: './guides', label: 'Guides' },
+  { href: './hotspots', key: 'hotspots' },
+  { href: './events', key: 'events' },
+  { href: './timeline', key: 'timeline' },
+  { href: './communities', key: 'communities' },
+  { href: './guides', key: 'guides' },
 ] as const;
 
 const TRUST_LINKS = [
-  { href: './methodology', label: 'Methodology' },
-  { href: './about', label: 'About' },
-  { href: './contact', label: 'Contact' },
+  { href: './methodology', key: 'methodology' },
+  { href: './about', key: 'about' },
+  { href: './contact', key: 'contact' },
 ] as const;
 
 const linkClass = 'w-fit text-sm text-dim underline underline-offset-4 hover:text-ink';
@@ -37,7 +37,7 @@ export function Footer() {
             <h2 className="text-xs font-semibold tracking-wide text-ink uppercase">Explore</h2>
             {EXPLORE_LINKS.map((l) => (
               <a key={l.href} href={l.href} className={linkClass}>
-                {l.label}
+                {t.nav[l.key]}
               </a>
             ))}
           </nav>
@@ -46,7 +46,7 @@ export function Footer() {
             <h2 className="text-xs font-semibold tracking-wide text-ink uppercase">Trust &amp; legal</h2>
             {TRUST_LINKS.map((l) => (
               <a key={l.href} href={l.href} className={linkClass}>
-                {l.label}
+                {t.nav[l.key]}
               </a>
             ))}
             <a href="./privacy.html" className={linkClass}>

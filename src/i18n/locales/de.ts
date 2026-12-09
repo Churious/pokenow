@@ -3,7 +3,19 @@ import type { Messages } from '../types';
 export const de: Messages = {
   languageName: 'Deutsch',
   units: { d: 'T.', h: 'Std.', m: 'Min.', s: 'Sek.', spaced: true, sep: ' ', km: 'km', min: 'Min.' },
-  nav: { home: 'PokeNow Startseite', language: 'Sprache', utc: 'UTC' },
+  nav: {
+    home: 'PokeNow Startseite',
+    language: 'Sprache',
+    utc: 'UTC',
+    hotspots: 'Spots',
+    events: 'Events',
+    timeline: 'Zeitleiste',
+    communities: 'Communitys',
+    guides: 'Leitfäden',
+    methodology: 'Methodik',
+    about: 'Über PokeNow',
+    contact: 'Kontakt',
+  },
   status: {
     goldenHour: 'Goldene Stunde',
     raidHour: 'Raid-Stunde',
@@ -23,6 +35,9 @@ export const de: Messages = {
     peakEndsIn: (d) => `Stoßzeit endet in ${d}.`,
     allQuiet: (d) => `Alle Spots sind ruhig. Dieser beginnt zuerst, in ${d}.`,
     dialLabel: '24-Stunden-Zifferblatt mit der Ortszeit jedes Spots',
+    whyLabel: 'Warum empfohlen',
+    liveActivityLabel: 'Live-Spieleraktivität',
+    notAvailable: 'Nicht verfügbar',
   },
   list: {
     title: 'Alle Spots, die besten zuerst',

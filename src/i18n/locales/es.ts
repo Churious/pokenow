@@ -3,7 +3,19 @@ import type { Messages } from '../types';
 export const es: Messages = {
   languageName: 'Español (España)',
   units: { d: 'd', h: 'h', m: 'min', s: 's', spaced: false, sep: ' ', km: 'km', min: 'min' },
-  nav: { home: 'Inicio de PokeNow', language: 'Idioma', utc: 'UTC' },
+  nav: {
+    home: 'Inicio de PokeNow',
+    language: 'Idioma',
+    utc: 'UTC',
+    hotspots: 'Sitios',
+    events: 'Eventos',
+    timeline: 'Cronología',
+    communities: 'Comunidades',
+    guides: 'Guías',
+    methodology: 'Metodología',
+    about: 'Acerca de',
+    contact: 'Contacto',
+  },
   status: {
     goldenHour: 'Hora dorada',
     raidHour: 'Hora de Incursiones',
@@ -23,6 +35,9 @@ export const es: Messages = {
     peakEndsIn: (d) => `La franja punta termina en ${d}.`,
     allQuiet: (d) => `Todos los sitios están tranquilos. Este abre primero, en ${d}.`,
     dialLabel: 'Esfera de 24 horas con la hora local de cada sitio',
+    whyLabel: 'Por qué se recomienda',
+    liveActivityLabel: 'Actividad de jugadores en vivo',
+    notAvailable: 'No disponible',
   },
   list: {
     title: 'Todos los sitios, del mejor al peor',

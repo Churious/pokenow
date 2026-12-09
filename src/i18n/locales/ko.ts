@@ -3,7 +3,19 @@ import type { Messages } from '../types';
 export const ko: Messages = {
   languageName: '한국어',
   units: { d: '일', h: '시간', m: '분', s: '초', spaced: false, sep: ' ', km: 'km', min: '분' },
-  nav: { home: 'PokeNow 홈', language: '언어', utc: 'UTC' },
+  nav: {
+    home: 'PokeNow 홈',
+    language: '언어',
+    utc: 'UTC',
+    hotspots: '성지 목록',
+    events: '이벤트',
+    timeline: '타임라인',
+    communities: '커뮤니티',
+    guides: '가이드',
+    methodology: '선정 기준',
+    about: '소개',
+    contact: '문의·제보',
+  },
   status: {
     goldenHour: '골든 아워',
     raidHour: '레이드 아워',
@@ -23,6 +35,9 @@ export const ko: Messages = {
     peakEndsIn: (d) => `피크 시간대 종료까지 ${d}.`,
     allQuiet: (d) => `모든 성지가 한산합니다. 이곳이 가장 먼저, ${d} 후에 열립니다.`,
     dialLabel: '모든 성지의 현지 시각을 보여 주는 24시간 다이얼',
+    whyLabel: '추천 근거',
+    liveActivityLabel: '실시간 플레이어 활동량',
+    notAvailable: '제공되지 않음',
   },
   list: {
     title: '전체 성지 (추천순)',

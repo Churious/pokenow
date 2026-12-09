@@ -75,12 +75,12 @@ const TIE_BREAKER_TEXT = {
 } as const;
 
 function WhyRecommended({ best }: { best: ScoredHotspot }) {
-  const { dur } = useI18n();
+  const { t, dur } = useI18n();
   const tie = best.reason?.tieBreaker;
 
   return (
     <div className="mt-4 max-w-prose border-l-2 border-rule pl-3 text-xs leading-relaxed">
-      <p className="text-[11px] font-bold tracking-wide text-faint uppercase">Why recommended</p>
+      <p className="text-[11px] font-bold tracking-wide text-faint uppercase">{t.best.whyLabel}</p>
       <dl className="mt-1.5 space-y-1">
         <div className="flex flex-wrap gap-x-2">
           <dt className="shrink-0 text-dim">Reason</dt>
@@ -91,8 +91,8 @@ function WhyRecommended({ best }: { best: ScoredHotspot }) {
           <dd className="min-w-0 text-ink">{dataBasisLabel(best)}</dd>
         </div>
         <div className="flex flex-wrap gap-x-2">
-          <dt className="shrink-0 text-dim">Live player activity</dt>
-          <dd className="min-w-0 text-ink">Not available. PokeNow measures no player counts or lobby sizes.</dd>
+          <dt className="shrink-0 text-dim">{t.best.liveActivityLabel}</dt>
+          <dd className="min-w-0 text-ink">{t.best.notAvailable}</dd>
         </div>
         {tie && (
           <div className="flex flex-wrap gap-x-2">
