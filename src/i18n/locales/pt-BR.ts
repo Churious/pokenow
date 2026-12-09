@@ -262,4 +262,236 @@ export const ptBR: Messages = {
     todayBadge: (k) => `Hoje: ${k}`,
     liveNowBadge: (k) => `Ao vivo: ${k}`,
   },
+  why: {
+    reasonLabel: 'Motivo',
+    dataBasisLabel: 'Base de dados',
+    tieBreakerLabel: 'Desempate',
+    howRankingWorks: 'Como funciona o ranking',
+    fallback:
+      'Classificação feita pelo relógio local de cada ponto e pelo calendário de eventos da comunidade.',
+    goldenEstimate:
+      'A janela noturna das 18:00 às 19:00 no horário local está aberta. Nenhum evento programado está confirmado para esta data.',
+    goldenEstimateLeft: (d) =>
+      `A janela noturna das 18:00 às 19:00 no horário local está aberta, faltam ${d}. Nenhum evento programado está confirmado para esta data.`,
+    peakEstimate: 'Dentro da janela de pico das 11:00 às 20:00 no horário local.',
+    peakEstimateLeft: (d) =>
+      `Dentro da janela de pico das 11:00 às 20:00 no horário local, faltam ${d}.`,
+    upcomingEstimate: (d) =>
+      `Nenhuma janela está aberta agora; este ponto chega primeiro à próxima, em ${d}.`,
+    eventNow: (name) => `${name} está programado agora.`,
+    eventLeft: (name, d) => `${name} está programado agora, faltam ${d}.`,
+    eventStarts: (name, d) => `${name} começa em ${d}.`,
+    scheduledEventFallback: 'Um evento programado',
+    basisEventSchedule: 'Agenda de eventos + estimativa pelo horário local',
+    basisSchedulePlusEstimate: 'Padrão semanal + estimativa pelo horário local',
+    basisLocalEstimateOnly: 'Somente estimativa pelo horário local',
+    tieAhead: (reason) => `À frente do próximo ponto porque ${reason}.`,
+    tieReasons: {
+      scheduledEvent: 'um evento programado vale mais que uma estimativa pelo horário local',
+      tier: 'venceu um nível de chegada mais alto',
+      soonestWindow: 'a próxima janela dele abre mais cedo',
+      shorterWait: 'tem a espera de recarga mais curta',
+      closerDistance: 'está mais perto da sua última ação',
+      alphabeticalId: 'os dados eram idênticos, então o id estável decidiu',
+    },
+    cooldownIntegrityNote:
+      'As esperas usam estimativas não oficiais da comunidade para distância e recarga. Não são regras oficiais nem tempo real de deslocamento, e não garantem nada sobre a segurança da conta, a ausência de sanções ou o cumprimento dos Termos de Serviço. Jogue de forma legítima quando puder, ou use as reides remotas oficiais e o Campfire.',
+    howHonesty:
+      'O PokeNow não mede jogadores ao vivo, tamanho das salas nem localização de Ginásios: a escolha é um modelo de horários e horário local. Veja a {methodology} ou o guia sobre {guide}.',
+    howMethodologyLink: 'metodologia',
+    howGuideLink: 'como o PokeNow recomenda um ponto',
+    footerExplore: 'Explorar',
+    footerTrustLegal: 'Confiança e avisos legais',
+    loading: 'Carregando…',
+  },
+  windowBar: {
+    title: 'Janela do dia local',
+    sectionTitle: 'Janela local de 24 horas',
+    localSuffix: 'local',
+    peakEstimate: 'Estimativa de pico 11:00–20:00',
+    eveningEstimate: 'Noite 18:00–19:00',
+    scheduledEvent: 'Evento programado',
+    now: 'Agora',
+    localToYours: (localRange, visitorRange) =>
+      `${localRange} no horário local = ${visitorRange} no seu horário`,
+    nextEvent: 'Próximo evento:',
+    isLiveNow: 'está acontecendo agora',
+    liveTag: 'ao vivo',
+    modelNote:
+      'Modelo de horários e horário local — não é atividade de jogadores medida ao vivo.',
+    noScheduledEvent: 'Nenhum evento programado hoje',
+  },
+  timeline: {
+    title: 'Linha do tempo global de reides',
+    subtitle:
+      'O mesmo evento, onda por onda. Eventos em horário local avançam de leste a oeste; eventos globais começam em todo lugar ao mesmo tempo.',
+    yourTime: 'Seu horário',
+    next: 'Próximo',
+    now: 'Agora',
+    noUpcoming14d: 'Nenhum evento nos próximos 14 dias',
+    cachedNotice: 'Mostrando uma cópia em cache da agenda da comunidade.',
+    filterAria: 'Filtrar eventos por tipo',
+    feedErrorTitle:
+      'Não foi possível carregar a agenda da comunidade ao vivo. É uma requisição do feed que falhou, não uma agenda vazia.',
+    feedEmptyTitle: 'A agenda da comunidade carregou sem nenhum evento utilizável.',
+    weeklyFallbackNote:
+      'Referência semanal: Hora da Reide às quartas e Hora do Holofote às quintas, das 18:00 às 19:00 no horário local. Confirme sempre nas notícias oficiais.',
+    wavesHeading: 'Ondas por fuso horário',
+    waveLive: 'Ao vivo',
+    waveNext: 'Próxima',
+    waveEnded: 'Encerrada',
+    waveLater: 'Mais tarde',
+    globalInstant: 'Instante global — o mesmo momento em todo lugar',
+    overElsewhere: 'Terminou onde você está · ainda acontece mais a oeste',
+    liveInYourZone: (d) => `Ao vivo no seu fuso · termina em ${d}`,
+    startsInYourZone: (d) => `Começa no seu fuso em ${d}`,
+    footerNote:
+      'Os horários usam o fuso IANA do seu navegador e respeitam o horário de verão. Eventos em horário local acontecem na mesma hora em cada fuso; eventos globais, em um único instante. Agenda não oficial da comunidade — não é atividade de jogadores medida ao vivo.',
+    summaryLine: (count, time) =>
+      `${count} evento${count === 1 ? '' : 's'} · horizonte de 14 dias · ${time} no seu horário`,
+  },
+  transparency: {
+    title: 'Dados e método',
+    source: 'Fonte',
+    lastFetched: 'Última atualização',
+    lastVerified: 'Última verificação',
+    method: 'Método:',
+    limitations: 'Limitações:',
+    status: {
+      live: 'Ao vivo',
+      cached: 'Em cache',
+      stale: 'Desatualizado',
+      fallback: 'Alternativa',
+      unavailable: 'Indisponível',
+    },
+    staleBanner: 'Mostrando uma cópia em cache desta agenda',
+    staleFailedSuffix: ' — a última atualização falhou',
+    staleRefreshingSuffix: ' enquanto uma atualização ainda está em andamento',
+    staleEndNote: '. Os horários podem estar desatualizados.',
+    feedErrorDetail:
+      'A requisição do feed falhou, então é um problema de rede ou da fonte, não uma agenda vazia.',
+    feedEmptyDetail:
+      'O feed carregou com sucesso e no momento não lista eventos futuros neste período.',
+  },
+  checkins: {
+    unverified: 'não verificado',
+    fresh: 'Recente',
+    expired: 'Expirado',
+    olderAgo: (m) => `Mais antigo · há ${m} min`,
+    reportCount: (c) => `${c} relato${c === 1 ? '' : 's'}`,
+    heading: (m) =>
+      `Relatos de atividade da comunidade (não verificados, expiram em ${m} min)`,
+    intro:
+      'Toques anônimos de outros visitantes, não confirmados pelo mantenedor. Eles nunca mudam o ranking.',
+    empty: 'Nenhum relato recente da comunidade na última hora.',
+    lowSample: (c, min) =>
+      `Relatos não verificados da comunidade · amostra baixa (${c}/${min})`,
+    footer: (m) =>
+      `Os relatos ficam por ${m} minutos. As contagens vêm dos visitantes e não são verificadas.`,
+  },
+  spotGuide: {
+    title: 'Guia do lugar e do jogo',
+    whySpot: 'Por que este ponto:',
+    gettingThere: 'Como chegar',
+    access: 'Acesso',
+    playingHere: 'Jogar aqui',
+    events: 'Eventos',
+    community: 'Comunidade',
+    nearbyComparison: 'Comparado com pontos próximos:',
+    verifiedSources: 'Fontes verificadas',
+    lastVerified: (date) => `Última verificação: ${date}.`,
+    notDated: 'As informações editoriais ainda não têm data.',
+    noGymData: 'O PokeNow não publica a localização de Ginásios nem de Poképaradas.',
+    checkinsTitle: 'Relatos de atividade da comunidade',
+    checkinsDesc:
+      'Toques anônimos de visitantes, exibidos como chegam e nunca usados no ranking. Nada aqui é telemetria de jogadores ao vivo nem confirmado pelo mantenedor.',
+    outOfDate: 'Informações do lugar desatualizadas?',
+    reportSpotProblem: 'Relatar um problema no ponto',
+    orOpen: 'ou abra uma',
+    githubIssue: 'issue no GitHub',
+    howCheckinsWork: 'Como funcionam o ranking e os relatos',
+    englishContentNote:
+      'As notas detalhadas dos lugares e os guias práticos são mantidos em inglês para garantir a exatidão dos fatos.',
+  },
+  spotError: {
+    title: 'Relatar um erro no ponto',
+    spotLabel: 'Ponto',
+    categoryLabel: 'O que está errado',
+    detailsLabel: 'Detalhes',
+    detailsPlaceholder: 'Descreva o que mudou ou o que está errado (máx. 1.000 caracteres)',
+    sourceLabel: 'Link ou referência da fonte (opcional)',
+    sourcePlaceholder: 'URL oficial do parque, do transporte ou da notícia',
+    categories: {
+      coordinates: 'Coordenadas erradas ou desatualizadas',
+      access: 'Restrições de acesso',
+      hours: 'Horários indisponíveis ou errados',
+      schedule: 'Agenda de eventos errada',
+      other: 'Outro erro factual',
+    },
+  },
+  pages: {
+    homeLink: 'Início',
+    browseHotspots: 'Ver todos os guias de pontos',
+    globalTimeline: 'Linha do tempo global de reides',
+    practicalGuides: 'Guias práticos',
+    methodologyLimits: 'Metodologia e limites dos dados',
+    timelineBanner:
+      'Compare os horários de início dos eventos em todos os fusos horários, onda por onda.',
+    openTimeline: 'Abrir a linha do tempo global de reides',
+    fullEventSchedule: 'Agenda completa dos próximos eventos',
+    howScheduleCalculated: 'Como as agendas de eventos e os horários locais são calculados',
+    communitiesStandalone: 'Abrir o guia independente de comunidades e Campfire',
+    communitiesPageIntro:
+      'Grupos públicos de reides de Pokémon GO enviados pelos próprios admins, além de ferramentas oficiais para encontrar jogadores locais com segurança. O PokeNow não lista grupos de spoofing, venda de contas ou ferramentas de trapaça, e nunca inventa comunidades de preenchimento.',
+    findingLocalTitle: 'Encontrar grupos locais verificados hoje',
+    findingLocalBody:
+      'Para reides próximas acontecendo agora e encontros oficialmente reconhecidos dos Community Ambassadors, comece pelo app oficial Campfire.',
+    readCommunitiesGuide: 'Ler o guia de comunidades locais',
+    readAllGuides: 'Ler os 5 guias práticos',
+    fullMethodology: 'Metodologia completa',
+    contactReports: 'Contato e relatos de erro',
+    hotspotsTitle: 'Diretório de pontos',
+    hotspotsIntro:
+      'Todos os pontos do PokeNow com relógio local ao vivo, status atual da janela e um resumo factual do lugar.',
+    searchPlaceholder: 'Buscar por cidade, ponto ou fuso horário…',
+    noSpotsMatch: 'Nenhum ponto corresponde a essa busca.',
+    limitedDocsBadge: 'Documentação pública limitada',
+    guidesTitle: 'Guias',
+    guidesIntro:
+      'Artigos originais e práticos sobre horários de eventos, fusos horários, o ranking e como encontrar uma comunidade local. Cada um traz data e cita as fontes.',
+    guideNotFound: 'Guia não encontrado',
+    backToGuides: 'Todos os guias',
+    minRead: (m) => `${m} min de leitura`,
+    sourcesTitle: 'Fontes',
+    relatedGuides: 'Guias relacionados',
+    methodologyTitle: 'Metodologia',
+    methodologyIntro:
+      'Como um ponto recebe sua posição, o que os dados realmente são e o que o PokeNow não pode dizer. Tudo aqui é um modelo de planejamento baseado em horários de relógio e numa agenda da comunidade; nada é telemetria de jogadores ao vivo.',
+    dataMethodCardsTitle: 'Fichas de dados e método',
+    aboutTitle: 'Sobre o PokeNow',
+    aboutIntro:
+      'O PokeNow é uma ferramenta pequena e independente para descobrir onde a janela local de reides está aberta agora. Ele mostra o relógio local real de cada ponto, a agenda de eventos da comunidade e um ranking que considera o cooldown.',
+    contactTitle: 'Contato e correções',
+    contactIntro:
+      'O PokeNow não tem caixa de suporte, telefone nem sistema de contas. Os relatos vão para uma fila pública e revisada: o formulário do site (quando configurado) ou os formulários de issue do repositório.',
+    contactWhatTitle: 'O que você pode relatar',
+    contactWhereTitle: 'Onde enviar',
+    contactPlaceError: 'Erro de lugar ou coordenadas',
+    contactPlaceErrorDesc:
+      'Relate um ponto desatualizado, um problema de acesso ou um marcador errado.',
+    contactReportPlace: 'Relatar um erro de lugar',
+    contactTranslation: 'Problema de tradução',
+    contactTranslationDesc: 'Aponte o rótulo e sugira uma redação melhor.',
+    contactReportTranslation: 'Relatar uma tradução',
+    contactCommunity: 'Cadastro de comunidade',
+    contactCommunityDesc:
+      'Adicione um grupo público e ativo ou avise sobre um que não funciona mais.',
+    contactSuggestCommunity: 'Sugerir uma comunidade',
+    contactOther: 'Qualquer outra coisa',
+    contactOtherDesc:
+      'Problemas na agenda, dúvidas sobre a metodologia ou comentários gerais.',
+    notFoundTitle: 'Esta página não foi encontrada',
+    notFoundBody: (path) =>
+      `O PokeNow não encontrou nada em ${path}. O endereço pode estar errado ou a página pode ter mudado de lugar. Nada foi redirecionado.`,
+  },
 };
