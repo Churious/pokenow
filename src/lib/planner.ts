@@ -14,9 +14,11 @@
  *    recommendation, but at 17:55 in Seoul it is Seoul rather than a peak spot
  *    whose Raid Hour is six hours away.
  *  - A stop lasts until its window is used up (`leaveTimeFor`): a golden-hour
- *    stop until 19:00 local; a peak stop reached before 18:00 stays through that
- *    day's golden hour (until 19:00); a peak stop reached after 19:00 until the
- *    peak ends at 20:00. The last action is assumed at the end of that stay.
+ *    stop until 19:00 local, or until the real end of the scheduled feed window it
+ *    arrived in (a 17:00 Raid Day ends at 17:00, not 19:00); a peak stop reached
+ *    before 18:00 stays through that day's golden hour (until 19:00); a peak stop
+ *    reached after 19:00 until the peak ends at 20:00. The last action is assumed
+ *    at the end of that stay.
  *  - Each following leg waits `cooldown(distance)` from the previous stop.
  *  - Later stops must arrive inside a golden/peak window with at least
  *    `MIN_USABLE_SECONDS` left, within `ROUTE_HORIZON_SECONDS`. A stop that still
@@ -175,11 +177,24 @@ function goldenSecondsAt(stop: RouteStop): number {
 }
 
 /**
+ * Verified scheduled events are worth more than the generic Golden Time estimate:
+ * a Raid Hour / Raid Day window beats a Spotlight Hour / Community Day, which beats
+ * "somewhere is probably busy at 18:00 local". Mirrors the ranking in `scoring.ts`.
+ */
+function scheduledPriority(s: ScoredHotspot): number {
+  if (!s.isScheduledEvent) return 0;
+  if (s.eventKind === 'raid-hour' || s.eventKind === 'raid-day') return 2;
+  if (s.eventKind === 'spotlight' || s.eventKind === 'community-day') return 1;
+  return 0;
+}
+
+/**
  * The better stop for a Raid Hour chase:
  *  1. one that still gets a usable Raid Hour beats one that doesn't;
- *  2. the Raid Hour that is over sooner (10-minute buckets) — the chain can move on earlier;
- *  3. more Raid Hour minutes;
- *  4. golden on arrival before peak; then the shorter wait (10-minute buckets), the earlier arrival, the shorter
+ *  2. a verified scheduled Raid Hour / Raid Day beats a Spotlight Hour or a plain estimate;
+ *  3. the Raid Hour that is over sooner (10-minute buckets) — the chain can move on earlier;
+ *  4. more Raid Hour minutes;
+ *  5. golden on arrival before peak; then the shorter wait (10-minute buckets), the earlier arrival, the shorter
  *     leg and finally the id for stable renders.
  */
 function isBetterStop(a: RouteStop, b: RouteStop): boolean {
@@ -190,6 +205,8 @@ function isBetterStop(a: RouteStop, b: RouteStop): boolean {
   if (hasA !== hasB) return hasA;
 
   if (hasA) {
+    const priorityDiff = scheduledPriority(a.atArrival) - scheduledPriority(b.atArrival);
+    if (priorityDiff !== 0) return priorityDiff > 0;
     const endDiff =
       Math.floor(a.leaveAt.getTime() / 1000 / WAIT_BUCKET_SECONDS) -
       Math.floor(b.leaveAt.getTime() / 1000 / WAIT_BUCKET_SECONDS);

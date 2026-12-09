@@ -1,10 +1,11 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { HOTSPOTS } from '../data/hotspots';
 import { suggestedCooldownMinutes } from '../data/cooldowns';
-import type { Hotspot } from '../types';
+import type { EventCalendar, Hotspot, ScoredHotspot } from '../types';
 import { classify, compareScored, rankHotspots, scoreHotspot, secondsUntil } from './scoring';
-import { formatClockShort, getLocalClock, isValidTimeZone } from './time';
+import { formatClockShort, getLocalClock, isValidTimeZone, nextWallClockInstant } from './time';
 import { distanceKm, formatCoords } from './geo';
+import { communityReportsTransparency, cooldownTransparency, eventsTransparency, rankingTransparency } from './transparency';
 
 const spot = (over: Partial<Hotspot>): Hotspot => ({
   id: 'x',
@@ -60,6 +61,55 @@ describe('time utils', () => {
   it('formats scheduled clock times without seconds', () => {
     const clock = { hour: 9, minute: 5, second: 42, weekday: 1, secondsOfDay: 9 * 3600 + 5 * 60 + 42, ymd: '2026-11-16' };
     expect(formatClockShort(clock)).toBe('09:05');
+  });
+});
+
+describe('DST-exact countdowns', () => {
+  it('keeps spring-forward countdowns exact (America/New_York, 2026-03-08)', () => {
+    // 2026-03-07 23:30 EST; clocks jump 02:00 → 03:00 the next morning.
+    const before = new Date('2026-03-08T04:30:00Z');
+    expect(getLocalClock(before, 'America/New_York').secondsOfDay).toBe(23 * 3600 + 30 * 60);
+    // 11:00 EDT is 15:00Z: 10.5 h away, not the naive 11.5 h.
+    expect(nextWallClockInstant(before, 'America/New_York', 11)).toBe(Date.parse('2026-03-08T15:00:00Z'));
+    const s = scoreHotspot(spot({ timeZone: 'America/New_York' }), before);
+    expect(s.tier).toBe('upcoming');
+    expect(s.secondsUntilNextWindow).toBe(10.5 * 3600);
+    expect(s.nextWindow).toBe('peak');
+    // 18:00 EDT is 22:00Z: 17.5 h away.
+    expect(nextWallClockInstant(before, 'America/New_York', 18)).toBe(Date.parse('2026-03-08T22:00:00Z'));
+    expect(nextGoldenWindowAt(before, 'America/New_York', null)).toEqual({ live: false, secondsUntil: 17.5 * 3600 });
+  });
+
+  it('keeps fall-back countdowns exact (America/New_York, 2026-11-01)', () => {
+    // 2026-10-31 23:30 EDT; clocks fall back 02:00 → 01:00, so the day lasts 25 h.
+    const before = new Date('2026-11-01T03:30:00Z');
+    // 11:00 EST is 16:00Z: 12.5 h away, not the naive 11.5 h.
+    expect(nextWallClockInstant(before, 'America/New_York', 11)).toBe(Date.parse('2026-11-01T16:00:00Z'));
+    const s = scoreHotspot(spot({ timeZone: 'America/New_York' }), before);
+    expect(s.secondsUntilNextWindow).toBe(12.5 * 3600);
+    // 18:00 EST is 23:00Z: 19.5 h away.
+    expect(nextWallClockInstant(before, 'America/New_York', 18)).toBe(Date.parse('2026-11-01T23:00:00Z'));
+    expect(nextGoldenWindowAt(before, 'America/New_York', null)).toEqual({ live: false, secondsUntil: 19.5 * 3600 });
+  });
+
+  it('rolls over the local date at 23:30', () => {
+    const late = new Date('2026-11-18T14:30:00Z'); // 23:30 in Tokyo
+    expect(nextWallClockInstant(late, 'Asia/Tokyo', 11)).toBe(Date.parse('2026-11-19T02:00:00Z'));
+    expect(nextWallClockInstant(late, 'Asia/Tokyo', 18)).toBe(Date.parse('2026-11-19T09:00:00Z'));
+    const s = scoreHotspot(spot({ timeZone: 'Asia/Tokyo' }), late);
+    expect(s.tier).toBe('upcoming');
+    expect(s.nextWindow).toBe('peak');
+    expect(s.secondsUntilNextWindow).toBe(11.5 * 3600);
+    // The next Wednesday Raid Hour is a full local week away.
+    expect(nextGoldenWindowAt(late, 'Asia/Tokyo', 3)).toEqual({
+      live: false,
+      secondsUntil: 6 * 86400 + 18.5 * 3600,
+    });
+  });
+
+  it('reports a live golden window with DST-exact time left', () => {
+    const during = new Date('2026-11-01T23:30:00Z'); // 18:30 EST
+    expect(nextGoldenWindowAt(during, 'America/New_York', null)).toEqual({ live: true, secondsLeft: 30 * 60 });
   });
 });
 
@@ -139,6 +189,126 @@ describe('ranking', () => {
       expect(ranked).toHaveLength(HOTSPOTS.length);
       expect(ranked[0]).toBeDefined();
     }
+  });
+});
+
+describe('scheduled events vs local-time estimates', () => {
+  const seoul = spot({ id: 'sel', timeZone: 'Asia/Seoul' });
+  const wed = new Date('2026-11-18T09:00:00Z');
+  const calendar: EventCalendar = {
+    raidHour: new Set(['2026-11-18']),
+    spotlight: new Set(['2026-11-19']),
+    source: 'feed',
+  };
+
+  it('separates a feed Raid Hour, Spotlight Hour and plain Golden Time', () => {
+    const rh = scoreHotspot(seoul, new Date('2026-11-18T09:30:00Z'), undefined, calendar);
+    expect(rh.tier).toBe('golden');
+    expect(rh.status).toBe('raid-hour');
+    expect(rh.eventLabel).toBe('Raid Hour');
+    expect(rh.eventKind).toBe('raid-hour');
+    expect(rh.isScheduledEvent).toBe(true);
+    expect(rh.scheduleStatus).toBe('feed');
+    expect(rh.reason).toMatchObject({ kind: 'raid-hour', dataBasis: 'event-schedule', liveActivityAvailable: false });
+    expect(rh.reason?.endsInSeconds).toBe(30 * 60);
+
+    const sh = scoreHotspot(seoul, new Date('2026-11-19T09:30:00Z'), undefined, calendar);
+    expect(sh.eventLabel).toBe('Spotlight Hour');
+    expect(sh.eventKind).toBe('spotlight');
+    expect(sh.isScheduledEvent).toBe(true);
+    expect(sh.reason).toMatchObject({ kind: 'spotlight-hour', dataBasis: 'event-schedule' });
+
+    // Monday 18:30 with a loaded feed is an estimate, not a scheduled event.
+    const mon = scoreHotspot(seoul, new Date('2026-11-16T09:30:00Z'), undefined, calendar);
+    expect(mon.tier).toBe('golden');
+    expect(mon.status).toBe('raid-hour'); // the badge stays gold for the golden tier
+    expect(mon.eventLabel).toBe('Golden Time');
+    expect(mon.eventKind).toBeNull();
+    expect(mon.isScheduledEvent).toBe(false);
+    expect(mon.reason).toMatchObject({
+      kind: 'golden-estimate',
+      dataBasis: 'local-time-estimate',
+      liveActivityAvailable: false,
+    });
+  });
+
+  it('labels the weekly fallback as a schedule estimate, not a feed fact', () => {
+    const fallback = scoreHotspot(seoul, new Date('2026-11-11T09:30:00Z'));
+    expect(fallback.eventKind).toBe('raid-hour');
+    expect(fallback.isScheduledEvent).toBe(true);
+    expect(fallback.scheduleStatus).toBe('fallback-weekly');
+    expect(fallback.reason).toMatchObject({ kind: 'raid-hour', dataBasis: 'schedule-plus-estimate' });
+  });
+
+  it('prioritises scheduled Raid Hour > Spotlight Hour > Golden Time inside golden', () => {
+    const goldenScored = (id: string, over: Partial<ScoredHotspot> = {}): ScoredHotspot => {
+      const base = scoreHotspot(spot({ id, timeZone: 'UTC' }), new Date('2026-11-16T18:30:00Z'));
+      return { ...base, plan: { ...base.plan, arrivalTier: 'golden' }, ...over };
+    };
+    const raid = goldenScored('z-raid', { eventKind: 'raid-hour', isScheduledEvent: true, eventLabel: 'Raid Hour' });
+    const spotlight = goldenScored('a-spot', {
+      eventKind: 'spotlight',
+      isScheduledEvent: true,
+      eventLabel: 'Spotlight Hour',
+    });
+    const estimate = goldenScored('b-est');
+    expect([estimate, spotlight, raid].sort(compareScored).map((s) => s.hotspot.id)).toEqual([
+      'z-raid',
+      'a-spot',
+      'b-est',
+    ]);
+  });
+
+  it('lets a real 14:00 Raid Day outrank an 18:30 Golden Time estimate', () => {
+    const raidDay: EventCalendar = {
+      raidHour: new Set(),
+      spotlight: new Set(),
+      source: 'feed',
+      windows: [
+        {
+          id: 'rd',
+          kind: 'raid-day',
+          name: 'Mega Mewtwo Raid Day',
+          start: '2026-11-21T14:00:00.000',
+          end: '2026-11-21T17:00:00.000',
+          link: 'https://leekduck.com/events/rd/',
+        },
+      ],
+    };
+    const t = new Date('2026-11-21T06:30:00Z'); // 15:30 Seoul, 18:30 Kamchatka
+    const seoulSpot = spot({ id: 'rd-seoul', timeZone: 'Asia/Seoul' });
+    const kamchatka = spot({ id: 'kam', timeZone: 'Asia/Kamchatka', lat: 53.0, lng: 158.6 });
+
+    const rd = scoreHotspot(seoulSpot, t, undefined, raidDay);
+    expect(rd.eventKind).toBe('raid-day');
+    expect(rd.secondsLeftInWindow).toBe(1.5 * 3600);
+
+    const estimate = scoreHotspot(kamchatka, t, undefined, raidDay);
+    expect(estimate.tier).toBe('golden');
+    expect(estimate.isScheduledEvent).toBe(false);
+
+    const ranked = rankHotspots([kamchatka, seoulSpot], t, undefined, raidDay);
+    expect(ranked[0].hotspot.id).toBe('rd-seoul');
+    expect(ranked[0].reason?.tieBreaker).toBe('scheduled-event');
+  });
+
+  it('explains ties for equal clocks with and without a travel origin', () => {
+    const a = spot({ id: 'a', city: 'Tokyo', timeZone: 'Asia/Tokyo', lat: 35.6896, lng: 139.7006 });
+    const z = spot({ id: 'z', city: 'Seoul', timeZone: 'Asia/Seoul', lat: 37.5665, lng: 126.978 });
+
+    const ranked = rankHotspots([z, a], wed);
+    expect(ranked[0].hotspot.id).toBe('a');
+    expect(ranked[0].reason?.tieBreaker).toBe('alphabetical-id');
+
+    const travel = {
+      mode: 'cooldown' as const,
+      origin: { lat: z.lat, lng: z.lng, label: 'Seoul' },
+      lastActionAt: wed.getTime() - 3 * 3600 * 1000,
+    };
+    const nearer = rankHotspots([a, z], wed, travel);
+    expect(nearer[0].hotspot.id).toBe('z');
+    expect(nearer[0].reason?.tieBreaker).toBe('closer-distance');
+    expect(nearer[0].reason?.liveActivityAvailable).toBe(false);
   });
 });
 
@@ -222,7 +392,7 @@ describe('cooldown / soft-ban aware planning', () => {
   });
 });
 
-import { nextGoldenWindow } from './events';
+import { nextGoldenWindow, nextGoldenWindowAt } from './events';
 import { matchLocale, formatDurationWith, loadMessages, LOCALE_CODES, LANGUAGE_NAMES, type Locale } from '../i18n';
 import type { Messages } from '../i18n/types';
 import { currentSpot } from './routes';
@@ -334,5 +504,49 @@ describe('community directory', () => {
   });
   it('lists global communities first, then local ones for the full directory', () => {
     expect(allCommunities([list[1], list[0]]).map((c) => c.id)).toEqual(['global', 'busan']);
+  });
+});
+
+describe('data transparency', () => {
+  const fetchedAt = 1_700_000_000_000;
+  const records = [
+    rankingTransparency('feed'),
+    rankingTransparency('feed-empty'),
+    rankingTransparency('fallback-weekly'),
+    eventsTransparency({ status: 'loading' }),
+    eventsTransparency({ status: 'ready', events: [], fetchedAt, stale: false }),
+    eventsTransparency({ status: 'ready', events: [], fetchedAt, stale: true, refreshFailed: true }),
+    eventsTransparency({ status: 'error', errorMessage: 'HTTP 503' }),
+    cooldownTransparency(),
+    communityReportsTransparency(true),
+    communityReportsTransparency(false),
+  ];
+
+  it('returns complete records with verifiable sources', () => {
+    for (const r of records) {
+      expect(r.source.length).toBeGreaterThan(0);
+      expect(r.methodology.length).toBeGreaterThan(0);
+      expect(r.limitations.length).toBeGreaterThan(0);
+      expect(r.sourceUrl.startsWith('https://')).toBe(true);
+      expect(['live', 'cached', 'stale', 'fallback', 'unavailable']).toContain(r.status);
+    }
+    expect(new Set(records.map((r) => r.id))).toEqual(new Set(['ranking', 'events', 'cooldown', 'community-reports']));
+  });
+
+  it('separates a failed refresh, an empty feed and no feed at all', () => {
+    expect(eventsTransparency({ status: 'ready', events: [], fetchedAt, stale: false }).status).toBe('live');
+    const stale = eventsTransparency({ status: 'ready', events: [], fetchedAt, stale: true, refreshFailed: true });
+    expect(stale.status).toBe('stale');
+    expect(stale.lastFetchedAt).toBe(fetchedAt);
+    expect(eventsTransparency({ status: 'error', errorMessage: 'HTTP 503' }).status).toBe('unavailable');
+    expect(rankingTransparency('feed').status).toBe('live');
+    expect(rankingTransparency('feed-empty').status).toBe('fallback');
+    expect(rankingTransparency('fallback-weekly').status).toBe('fallback');
+  });
+
+  it('never claims live player activity or operator approval', () => {
+    expect(rankingTransparency('feed').limitations).toMatch(/does not measure live player/i);
+    expect(cooldownTransparency().limitations).toMatch(/never published a cooldown table/i);
+    expect(communityReportsTransparency(true).limitations).toMatch(/not automatically verified/i);
   });
 });

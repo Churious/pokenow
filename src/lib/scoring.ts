@@ -7,13 +7,23 @@
  *   Tier 2  🟢 peak      11:00 ≤ t < 20:00   (and not golden)
  *   Tier 3  ⏳ upcoming  everything else      (20:00 → 10:59)
  *
+ * A scheduled event from the community feed (Raid Hour, Spotlight Hour, Raid Day,
+ * Community Day) keeps the same tier names — `golden` — so existing components
+ * keep working, but it is tagged separately (`eventKind`, `isScheduledEvent`,
+ * `eventLabel`). A Raid Day can run 14:00–17:00 and still outrank a plain peak
+ * estimate. Plain 18:00–19:00 Golden Time is marked as a local-time estimate, never
+ * as a scheduled Raid Hour.
+ *
  * Ranking (see `compareScored`):
  *   1. Lower tier number wins (golden > peak > upcoming).
- *   2. upcoming: the spot that reaches its next window (11:00 or 18:00) soonest wins.
- *   3. Still tied (e.g. Seoul / Osaka / Tokyo share a clock): the spot closer to the
+ *   2. Inside `golden`, a scheduled Raid Hour / Raid Day beats a scheduled
+ *      Spotlight Hour / Community Day, which beats a plain Golden Time estimate.
+ *   3. upcoming: the spot that reaches its next window (11:00 or 18:00) soonest wins.
+ *   4. Still tied (e.g. Seoul / Osaka / Tokyo share a clock): the spot closer to the
  *      player's last action, when one is set.
- *   4. `id` as a final deterministic tie-breaker (stable renders, stable tests).
- *   There is deliberately no "popularity" weight: we have no measured data for it.
+ *   5. `id` as a final deterministic tie-breaker (stable renders, stable tests).
+ *   There is deliberately no "popularity" weight: we have no measured data for it,
+ *   and PokeNow never claims live player counts (`reason.liveActivityAvailable`).
  *
  * Cooldown / soft-ban aware mode (TravelState ≠ free):
  *   For every spot we compute the distance from the player's last action and the
@@ -24,21 +34,29 @@
  *   fall through to the rules below). In free mode every wait is 0, so the
  *   ranking is exactly the rules above.
  *
- * The engine is a pure function of (hotspots, instant) — no React, no globals —
- * so it is trivial to unit test and to reuse in a future API / bot.
+ * Countdowns are resolved through `nextWallClockInstant`, so they stay exact to
+ * the second across spring-forward (23 h) and fall-back (25 h) days.
+ *
+ * The engine is a pure function of (hotspots, instant, calendar) — no React, no
+ * globals — so it is trivial to unit test and to reuse in a future API / bot.
  */
 
 import type {
+  DataBasis,
   EventCalendar,
   Hotspot,
   LocalClock,
+  RecommendationEventKind,
+  RecommendationReason,
   ScoredHotspot,
+  ScheduledEventWindow,
   SpotStatus,
   Tier,
   TravelPlan,
   TravelState,
 } from '../types';
-import { getLocalClock } from './time';
+import { getLocalClock, nextWallClockInstant } from './time';
+import { activeScheduledWindow } from './schedule';
 import { distanceKm } from './geo';
 import { MAX_COOLDOWN_MINUTES, suggestedCooldownMinutes } from '../data/cooldowns';
 
@@ -80,23 +98,74 @@ const STATUS_BY_TIER: Record<Tier, SpotStatus> = {
  * Raid Hour: Wednesdays 18:00–19:00. Spotlight Hour: Thursdays 18:00–19:00 (moved from
  * Tuesday on 18 June 2026: https://pokemongo.com/news/choose-your-path-forever-forward-2026).
  * Event schedules are set by the game operator and can change — always check
- * official announcements for special weeks.
+ * official announcements for special weeks. The feed overrides this rule whenever
+ * it loaded: a skipped Wednesday then means "Golden Time", not a Raid Hour.
  */
 /** Day numbers (0 = Sunday) of the weekly 18:00–19:00 events. */
 export const RAID_HOUR_WEEKDAY = 3;
 export const SPOTLIGHT_WEEKDAY = 4;
 
-function eventLabelFor(clock: LocalClock, tier: Tier, calendar?: EventCalendar): string | null {
-  if (tier !== 'golden') return null;
-  // With the feed we know the real dates: skipped weeks, extra Raid Hours on other days.
-  if (calendar) {
-    if (calendar.raidHour.has(clock.ymd)) return 'Raid Hour';
-    if (calendar.spotlight.has(clock.ymd)) return 'Spotlight Hour';
-    return 'Golden Time';
+/** Feed kinds that are worth travelling for and lift a spot to the `golden` tier. */
+const ELEVATED_KINDS = new Set<RecommendationEventKind>(['raid-hour', 'spotlight', 'raid-day', 'community-day']);
+
+/** Real seconds between `now` and an instant (rounded, never negative). */
+const secondsBetween = (now: Date, at: number) => Math.max(0, Math.round((at - now.getTime()) / 1000));
+
+const hourOf = (secondsOfDay: number) => Math.floor(secondsOfDay / HOUR);
+
+/** Whether ranking labels came from the feed, a loaded feed without hourly events, or the weekly rule. */
+function scheduleStatusFor(calendar?: EventCalendar): NonNullable<ScoredHotspot['scheduleStatus']> {
+  if (!calendar || calendar.source === 'fallback') return 'fallback-weekly';
+  const hasRankedEvents =
+    calendar.raidHour.size > 0 ||
+    calendar.spotlight.size > 0 ||
+    (calendar.windows ?? []).some((w) => ELEVATED_KINDS.has(w.kind));
+  return hasRankedEvents ? 'feed' : 'feed-empty';
+}
+
+/** Label for a scheduled window: the known weekly event names, otherwise the feed title. */
+function labelForWindow(window: ScheduledEventWindow): string {
+  if (window.kind === 'raid-hour') return 'Raid Hour';
+  if (window.kind === 'spotlight') return 'Spotlight Hour';
+  return window.name;
+}
+
+function reasonKindFor(kind: RecommendationEventKind): RecommendationReason['kind'] {
+  if (kind === 'raid-hour') return 'raid-hour';
+  if (kind === 'spotlight') return 'spotlight-hour';
+  return 'special-event';
+}
+
+interface GoldenMatch {
+  label: string;
+  kind: RecommendationEventKind | null;
+  scheduled: boolean;
+  dataBasis: DataBasis;
+}
+
+/**
+ * What a spot's 18:00–19:00 window actually is.
+ * With a loaded feed, only a feed entry on that local date makes it scheduled:
+ * the weekly rule never fills in a date the feed explicitly skipped.
+ */
+function goldenMatch(clock: LocalClock, calendar?: EventCalendar): GoldenMatch {
+  if (calendar && calendar.source !== 'fallback') {
+    if (calendar.raidHour.has(clock.ymd)) {
+      return { label: 'Raid Hour', kind: 'raid-hour', scheduled: true, dataBasis: 'event-schedule' };
+    }
+    if (calendar.spotlight.has(clock.ymd)) {
+      return { label: 'Spotlight Hour', kind: 'spotlight', scheduled: true, dataBasis: 'event-schedule' };
+    }
+    return { label: 'Golden Time', kind: null, scheduled: false, dataBasis: 'local-time-estimate' };
   }
-  if (clock.weekday === RAID_HOUR_WEEKDAY) return 'Raid Hour';
-  if (clock.weekday === SPOTLIGHT_WEEKDAY) return 'Spotlight Hour';
-  return 'Golden Time';
+  // Weekly fallback: the operator's regular cadence, not a feed-confirmed date.
+  if (clock.weekday === RAID_HOUR_WEEKDAY) {
+    return { label: 'Raid Hour', kind: 'raid-hour', scheduled: true, dataBasis: 'schedule-plus-estimate' };
+  }
+  if (clock.weekday === SPOTLIGHT_WEEKDAY) {
+    return { label: 'Spotlight Hour', kind: 'spotlight', scheduled: true, dataBasis: 'schedule-plus-estimate' };
+  }
+  return { label: 'Golden Time', kind: null, scheduled: false, dataBasis: 'local-time-estimate' };
 }
 
 type LiveFields = Omit<ScoredHotspot, 'plan'>;
@@ -105,39 +174,84 @@ type LiveFields = Omit<ScoredHotspot, 'plan'>;
 function liveAt(hotspot: Hotspot, now: Date, calendar?: EventCalendar): LiveFields {
   const clock = getLocalClock(now, hotspot.timeZone);
   const sod = clock.secondsOfDay;
-  const tier = classify(clock);
+  const scheduleStatus = scheduleStatusFor(calendar);
 
-  const untilPeak = secondsUntil(WINDOWS.peak.start, sod);
-  const untilGolden = secondsUntil(WINDOWS.golden.start, sod);
+  // A scheduled feed window running right now (18:00 Raid Hour, 14:00 Raid Day, …).
+  const active = activeScheduledWindow(calendar, hotspot.timeZone, now, clock);
+  const scheduled = active && ELEVATED_KINDS.has(active.window.kind as RecommendationEventKind) ? active : null;
 
+  let tier: Tier;
+  let eventLabel: string | null = null;
+  let eventKind: RecommendationEventKind | null = null;
+  let isScheduledEvent = false;
   let secondsUntilNextWindow = 0;
   let nextWindow: ScoredHotspot['nextWindow'] = null;
   let secondsLeftInWindow = 0;
+  let reason: RecommendationReason;
 
-  if (tier === 'golden') {
-    secondsLeftInWindow = WINDOWS.golden.end - sod;
-  } else if (tier === 'peak') {
-    secondsLeftInWindow = WINDOWS.peak.end - sod;
-    // Before 18:00 the next milestone is the golden hour.
-    if (sod < WINDOWS.golden.start) {
-      secondsUntilNextWindow = untilGolden;
-      nextWindow = 'golden';
-    }
+  if (scheduled) {
+    // Trust the feed's real window instead of the 18:00–19:00 estimate.
+    tier = 'golden';
+    eventKind = scheduled.window.kind as RecommendationEventKind;
+    isScheduledEvent = true;
+    eventLabel = labelForWindow(scheduled.window);
+    secondsLeftInWindow = secondsBetween(now, scheduled.endsAt);
+    reason = {
+      kind: reasonKindFor(eventKind),
+      eventName: scheduled.window.name,
+      endsInSeconds: secondsLeftInWindow,
+      dataBasis: 'event-schedule',
+      liveActivityAvailable: false,
+    };
   } else {
-    // Quiet: whichever window opens first. From 20:00–10:59 this is always 11:00,
-    // but we compute it generically so custom windows keep working.
-    if (untilPeak <= untilGolden) {
-      secondsUntilNextWindow = untilPeak;
-      nextWindow = 'peak';
+    tier = classify(clock);
+
+    if (tier === 'golden') {
+      const match = goldenMatch(clock, calendar);
+      eventLabel = match.label;
+      eventKind = match.kind;
+      isScheduledEvent = match.scheduled;
+      secondsLeftInWindow = secondsBetween(now, nextWallClockInstant(now, hotspot.timeZone, hourOf(WINDOWS.golden.end)));
+      reason = {
+        kind: !match.scheduled ? 'golden-estimate' : match.kind === 'raid-hour' ? 'raid-hour' : 'spotlight-hour',
+        ...(match.scheduled ? { eventName: match.label } : {}),
+        endsInSeconds: secondsLeftInWindow,
+        dataBasis: match.dataBasis,
+        liveActivityAvailable: false,
+      };
+    } else if (tier === 'peak') {
+      secondsLeftInWindow = secondsBetween(now, nextWallClockInstant(now, hotspot.timeZone, hourOf(WINDOWS.peak.end)));
+      if (sod < WINDOWS.golden.start) {
+        secondsUntilNextWindow = secondsBetween(
+          now,
+          nextWallClockInstant(now, hotspot.timeZone, hourOf(WINDOWS.golden.start)),
+        );
+        nextWindow = 'golden';
+      }
+      reason = {
+        kind: 'peak-estimate',
+        endsInSeconds: secondsLeftInWindow,
+        dataBasis: 'local-time-estimate',
+        liveActivityAvailable: false,
+      };
     } else {
-      secondsUntilNextWindow = untilGolden;
-      nextWindow = 'golden';
+      const peakAt = nextWallClockInstant(now, hotspot.timeZone, hourOf(WINDOWS.peak.start));
+      const goldenAt = nextWallClockInstant(now, hotspot.timeZone, hourOf(WINDOWS.golden.start));
+      if (peakAt <= goldenAt) {
+        secondsUntilNextWindow = secondsBetween(now, peakAt);
+        nextWindow = 'peak';
+      } else {
+        secondsUntilNextWindow = secondsBetween(now, goldenAt);
+        nextWindow = 'golden';
+      }
+      reason = {
+        kind: 'upcoming-estimate',
+        startsInSeconds: secondsUntilNextWindow,
+        dataBasis: 'local-time-estimate',
+        liveActivityAvailable: false,
+      };
     }
   }
-
-  // NOTE: countdowns are computed on the local wall clock. On the night a DST
-  // transition happens they can be off by the DST delta (usually 1h). The
-  // tier/status itself is always correct because it is re-derived every tick.
 
   return {
     hotspot,
@@ -147,7 +261,11 @@ function liveAt(hotspot: Hotspot, now: Date, calendar?: EventCalendar): LiveFiel
     secondsUntilNextWindow,
     nextWindow,
     secondsLeftInWindow,
-    eventLabel: eventLabelFor(clock, tier, calendar),
+    eventLabel,
+    eventKind,
+    isScheduledEvent,
+    scheduleStatus,
+    reason,
   };
 }
 
@@ -183,7 +301,8 @@ function planFor(
   calendar?: EventCalendar,
 ): TravelPlan {
   const { distanceKm: km, waitSeconds } = cooldownWait(hotspot, travel, now);
-  const atArrival = waitSeconds === 0 ? live : liveAt(hotspot, new Date(now.getTime() + waitSeconds * 1000), calendar);
+  const arriveAt = new Date(now.getTime() + waitSeconds * 1000);
+  const atArrival = waitSeconds === 0 ? live : liveAt(hotspot, arriveAt, calendar);
   // When travelling, a window about to close is not worth the trip.
   const minUsable = waitSeconds === 0 ? 0 : MIN_USABLE_SECONDS;
 
@@ -195,7 +314,7 @@ function planFor(
       arrivalTier = 'peak';
     } else {
       arrivalTier = 'upcoming';
-      untilWindow = secondsUntil(WINDOWS.peak.start, atArrival.clock.secondsOfDay);
+      untilWindow = secondsBetween(arriveAt, nextWallClockInstant(arriveAt, hotspot.timeZone, hourOf(WINDOWS.peak.start)));
     }
   }
 
@@ -219,17 +338,33 @@ export function scoreHotspot(
   return { ...live, plan: planFor(hotspot, live, travel, now, calendar) };
 }
 
+/**
+ * How much a golden spot's event is worth: Raid Hour / Raid Day are the windows
+ * players travel for, Spotlight Hour / Community Day next, plain Golden Time last.
+ */
+function eventPriority(s: ScoredHotspot): number {
+  if (!s.isScheduledEvent) return 0;
+  if (s.eventKind === 'raid-hour' || s.eventKind === 'raid-day') return 2;
+  if (s.eventKind === 'spotlight' || s.eventKind === 'community-day') return 1;
+  return 0;
+}
+
+const waitBucket = (s: ScoredHotspot) => Math.ceil(s.plan.waitSeconds / WAIT_BUCKET_SECONDS);
+
 /** Sort comparator implementing the ranking rules described at the top of the file. */
 export function compareScored(a: ScoredHotspot, b: ScoredHotspot): number {
   const tierDiff = TIER_RANK[a.plan.arrivalTier] - TIER_RANK[b.plan.arrivalTier];
   if (tierDiff !== 0) return tierDiff;
 
+  // A verified scheduled Raid Hour / Raid Day wins over a Spotlight Hour or estimate.
+  const eventDiff = eventPriority(a) - eventPriority(b);
+  if (eventDiff !== 0) return -eventDiff;
+
   if (a.plan.arrivalTier === 'upcoming') {
     const soonest = a.plan.secondsUntilUsable - b.plan.secondsUntilUsable;
     if (soonest !== 0) return soonest;
   } else {
-    const bucket = (s: ScoredHotspot) => Math.ceil(s.plan.waitSeconds / WAIT_BUCKET_SECONDS);
-    const waitDiff = bucket(a) - bucket(b);
+    const waitDiff = waitBucket(a) - waitBucket(b);
     if (waitDiff !== 0) return waitDiff;
   }
 
@@ -241,6 +376,21 @@ export function compareScored(a: ScoredHotspot, b: ScoredHotspot): number {
   return a.hotspot.id.localeCompare(b.hotspot.id);
 }
 
+/** Why the higher-ranked spot beat the next one; mirrors the order in `compareScored`. */
+function tieBreakerBetween(a: ScoredHotspot, b: ScoredHotspot): NonNullable<RecommendationReason['tieBreaker']> {
+  if (TIER_RANK[a.plan.arrivalTier] !== TIER_RANK[b.plan.arrivalTier]) return 'tier';
+  if (eventPriority(a) !== eventPriority(b)) return 'scheduled-event';
+  if (a.plan.arrivalTier === 'upcoming') {
+    if (a.plan.secondsUntilUsable !== b.plan.secondsUntilUsable) return 'soonest-window';
+  } else if (waitBucket(a) !== waitBucket(b)) {
+    return 'shorter-wait';
+  }
+  if (a.plan.distanceKm !== null && b.plan.distanceKm !== null && a.plan.distanceKm !== b.plan.distanceKm) {
+    return 'closer-distance';
+  }
+  return 'alphabetical-id';
+}
+
 /** Score and rank all hotspots. The first element is the "Best Raid Spot Now". */
 export function rankHotspots(
   hotspots: readonly Hotspot[],
@@ -248,5 +398,11 @@ export function rankHotspots(
   travel: TravelState = { mode: 'free' },
   calendar?: EventCalendar,
 ): ScoredHotspot[] {
-  return hotspots.map((h) => scoreHotspot(h, now, travel, calendar)).sort(compareScored);
+  const ranked = hotspots.map((h) => scoreHotspot(h, now, travel, calendar)).sort(compareScored);
+  // Explain each adjacent pair, so the UI can say why #1 is ahead of #2.
+  for (let i = 0; i < ranked.length - 1; i++) {
+    const reason = ranked[i].reason;
+    if (reason) reason.tieBreaker = tieBreakerBetween(ranked[i], ranked[i + 1]);
+  }
+  return ranked;
 }

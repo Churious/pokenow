@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Hotspot, TravelState } from '../types';
+import type { EventCalendar, Hotspot, TravelState } from '../types';
 import { rankHotspots } from './scoring';
 import { MAX_ROUTE_STOPS, planRoute, ROUTE_HORIZON_SECONDS } from './planner';
 
@@ -97,6 +97,34 @@ describe('cooldown route planner (Raid Hour chase)', () => {
     const route = planRoute(rankHotspots([dhaka, tokyo, istanbul], start), start);
     expect(route.stops.map((s) => s.hotspot.id)).toEqual(['tokyo', 'dhaka', 'istanbul']);
     expect(route.stops[0].leaveAt.toISOString()).toBe('2026-11-18T10:00:00.000Z');
+  });
+
+  it('follows the real end of a scheduled Raid Day instead of 19:00', () => {
+    // Saturday 2026-11-21, 15:00 in Tokyo: a feed Raid Day runs 14:00–17:00.
+    const RaidDay: EventCalendar = {
+      raidHour: new Set(),
+      spotlight: new Set(),
+      source: 'feed',
+      windows: [
+        {
+          id: 'rd',
+          kind: 'raid-day',
+          name: 'Mega Mewtwo Raid Day',
+          start: '2026-11-21T14:00:00.000',
+          end: '2026-11-21T17:00:00.000',
+          link: 'https://leekduck.com/events/rd/',
+        },
+      ],
+    };
+    const start = new Date('2026-11-21T06:00:00Z'); // 15:00 JST
+    const ranked = rankHotspots([tokyo], start, undefined, RaidDay);
+    expect(ranked[0].eventKind).toBe('raid-day');
+    const route = planRoute(ranked, start, { calendar: RaidDay });
+    expect(route.stops).toHaveLength(1);
+    expect(route.stops[0].atArrival.eventKind).toBe('raid-day');
+    // 17:00 JST = 08:00Z, not the generic golden-hour end at 19:00 JST.
+    expect(route.stops[0].leaveAt.toISOString()).toBe('2026-11-21T08:00:00.000Z');
+    expect(route.totalSeconds).toBe(2 * 3600);
   });
 
   it('caps the number of stops and the planning horizon', () => {
