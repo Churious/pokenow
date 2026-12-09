@@ -311,7 +311,7 @@ export default function App() {
                 </a>
               </div>
               <div className="mt-6">
-                <EventSchedule now={now} feed={feed} />
+                <EventSchedule now={now} feed={feed} hideHeader />
               </div>
               <AdBanner
                 slot={CONFIG.adsense.slots.inFeed}
@@ -465,8 +465,8 @@ export default function App() {
                           </h2>
                           {favorites.length > 0 && <p className="mt-1 text-xs text-faint">{t.favorites.hint}</p>}
                         </div>
-                        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                          <div role="group" aria-label={t.list.regionFilter} className="flex gap-2 overflow-x-auto p-px">
+                        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-x-4 gap-y-2">
+                          <div role="group" aria-label={t.list.regionFilter} className="flex max-w-full gap-2 overflow-x-auto p-px">
                             {FILTERS.map((f) => {
                               const on = region === f;
                               return (

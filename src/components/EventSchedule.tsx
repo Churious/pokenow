@@ -53,7 +53,7 @@ function kindLabel(e: GoEvent, t: Messages): string {
  * Raid bosses on now, then the next two weeks of events from the community feed
  * (lib/schedule.ts). Names only — no Pokémon artwork (copyright).
  */
-export function EventSchedule({ now, feed }: { now: Date; feed: FeedState }) {
+export function EventSchedule({ now, feed, hideHeader = false }: { now: Date; feed: FeedState; hideHeader?: boolean }) {
   const { t, locale, dur } = useI18n();
 
   const dateFmt = new Intl.DateTimeFormat(locale, { timeZone: 'UTC', month: 'short', day: 'numeric', weekday: 'short' });
@@ -185,11 +185,15 @@ export function EventSchedule({ now, feed }: { now: Date; feed: FeedState }) {
   }
 
   return (
-    <section aria-labelledby="schedule-title">
-      <h2 id="schedule-title" className="semi-condensed text-lg font-bold text-ink">
-        {t.schedule.title}
-      </h2>
-      <p className="mt-1 max-w-prose text-sm text-dim">{t.schedule.intro}</p>
+    <section aria-labelledby={hideHeader ? undefined : 'schedule-title'}>
+      {!hideHeader && (
+        <>
+          <h2 id="schedule-title" className="semi-condensed text-lg font-bold text-ink">
+            {t.schedule.title}
+          </h2>
+          <p className="mt-1 max-w-prose text-sm text-dim">{t.schedule.intro}</p>
+        </>
+      )}
       {feed.status === 'ready' && feed.stale && (
         <p
           role="status"
