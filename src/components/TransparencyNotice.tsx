@@ -11,12 +11,12 @@ import { useI18n } from '../i18n';
  * stand-in for "last verified".
  */
 
-const STATUS: Record<DataTransparency['status'], { label: string; className: string }> = {
-  live: { label: 'Live', className: 'border-peak/60 bg-peak/10 text-peak' },
-  cached: { label: 'Cached', className: 'border-rule bg-deck text-gold' },
-  stale: { label: 'Stale', className: 'border-hot/60 bg-hot/10 text-hot' },
-  fallback: { label: 'Fallback', className: 'border-rule bg-deck text-dim' },
-  unavailable: { label: 'Unavailable', className: 'border-rule bg-night text-faint' },
+const STATUS: Record<DataTransparency['status'], string> = {
+  live: 'border-peak/60 bg-peak/10 text-peak',
+  cached: 'border-rule bg-deck text-gold',
+  stale: 'border-hot/60 bg-hot/10 text-hot',
+  fallback: 'border-rule bg-deck text-dim',
+  unavailable: 'border-rule bg-night text-faint',
 };
 
 /** "2026-11-30" → a readable date; full timestamps are kept in their own zone. */
@@ -38,9 +38,10 @@ interface Props {
 }
 
 export function TransparencyNotice({ info, compact = false, className = '' }: Props) {
-  const { locale } = useI18n();
+  const { t, locale } = useI18n();
   const headingId = useId();
-  const status = STATUS[info.status];
+  const statusClass = STATUS[info.status];
+  const statusLabel = t.transparency.status[info.status];
   const linkable = info.sourceUrl.startsWith('https://');
 
   const fetched =
@@ -58,20 +59,20 @@ export function TransparencyNotice({ info, compact = false, className = '' }: Pr
     >
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1.5">
         <h3 id={headingId} className="semi-condensed text-sm font-bold text-ink">
-          Data &amp; method
+          {t.transparency.title}
         </h3>
         <span
           className={
-            `inline-flex items-center rounded border px-1.5 py-0.5 text-[11px] font-medium ${status.className}`
+            `inline-flex items-center rounded border px-1.5 py-0.5 text-[11px] font-medium ${statusClass}`
           }
         >
-          {status.label}
+          {statusLabel}
         </span>
       </div>
 
       <dl className="mt-2 flex flex-wrap gap-x-6 gap-y-1.5 text-xs">
         <div className="flex min-w-0 max-w-full items-baseline gap-1.5">
-          <dt className="shrink-0 text-faint">Source</dt>
+          <dt className="shrink-0 text-faint">{t.transparency.source}</dt>
           <dd className="min-w-0 break-words text-ink">
             {linkable ? (
               <a
@@ -90,13 +91,13 @@ export function TransparencyNotice({ info, compact = false, className = '' }: Pr
         </div>
         {fetched && (
           <div className="flex min-w-0 max-w-full items-baseline gap-1.5">
-            <dt className="shrink-0 text-faint">Last fetched</dt>
+            <dt className="shrink-0 text-faint">{t.transparency.lastFetched}</dt>
             <dd className="min-w-0 text-ink">{fetched}</dd>
           </div>
         )}
         {verified && (
           <div className="flex min-w-0 max-w-full items-baseline gap-1.5">
-            <dt className="shrink-0 text-faint">Last verified</dt>
+            <dt className="shrink-0 text-faint">{t.transparency.lastVerified}</dt>
             <dd className="min-w-0 text-ink">{verified}</dd>
           </div>
         )}
@@ -104,11 +105,11 @@ export function TransparencyNotice({ info, compact = false, className = '' }: Pr
 
       <div className={compact ? 'mt-2 space-y-1.5' : 'mt-3 space-y-2'}>
         <p className="max-w-prose [overflow-wrap:anywhere] text-xs text-dim">
-          <span className="font-medium text-ink">Method: </span>
+          <span className="font-medium text-ink">{t.transparency.method} </span>
           {info.methodology}
         </p>
         <p className="max-w-prose [overflow-wrap:anywhere] text-xs text-faint">
-          <span className="font-medium text-dim">Limitations: </span>
+          <span className="font-medium text-dim">{t.transparency.limitations} </span>
           {info.limitations}
         </p>
       </div>

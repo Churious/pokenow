@@ -22,19 +22,21 @@ export function HowItWorks() {
         </p>
         <p>{t.how.p3}</p>
         <p>
-          PokeNow does not measure live player counts, lobby sizes or Gym locations; the pick is a schedule and
-          local-time model. Read the{' '}
-          <a href={methodologyHref} className="font-medium text-ink underline underline-offset-4 hover:text-gold">
-            methodology
-          </a>{' '}
-          or the guide on{' '}
-          <a
-            href={guideHref('how-pokenow-recommends')}
-            className="font-medium text-ink underline underline-offset-4 hover:text-gold"
-          >
-            how PokeNow recommends a spot
-          </a>
-          .
+          {rich(t.why.howHonesty, {
+            methodology: (
+              <a href={methodologyHref} className="font-medium text-ink underline underline-offset-4 hover:text-gold">
+                {t.why.howMethodologyLink}
+              </a>
+            ),
+            guide: (
+              <a
+                href={guideHref('how-pokenow-recommends')}
+                className="font-medium text-ink underline underline-offset-4 hover:text-gold"
+              >
+                {t.why.howGuideLink}
+              </a>
+            ),
+          })}
         </p>
       </div>
     </section>

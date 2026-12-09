@@ -33,7 +33,7 @@ interface Props {
  * player volume, and the model says so in the note.
  */
 export function HotspotWindowBar({ hotspot, now, events, visitorZone }: Props) {
-  const { dur, weekday } = useI18n();
+  const { t, dur, weekday } = useI18n();
   const model = buildDayWindows(hotspot, now, events);
 
   const localNow = clockIn(now.getTime(), hotspot.timeZone);
@@ -50,27 +50,24 @@ export function HotspotWindowBar({ hotspot, now, events, visitorZone }: Props) {
   const eventSummary =
     model.scheduledEvents.length > 0
       ? model.scheduledEvents.map((e) => `${e.name} ${e.startLabel}–${e.endLabel}`).join('; ')
-      : 'No scheduled event today';
+      : t.windowBar.noScheduledEvent;
 
   const peak = model.estimatedPeak;
   const evening = model.estimatedEvening;
 
   return (
-    <section aria-label={`${hotspot.city} local-day window`} className="w-full">
+    <section aria-label={`${hotspot.city} · ${t.windowBar.title}`} className="w-full">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <p className="text-sm font-semibold text-ink">Local-day window</p>
+        <p className="text-sm font-semibold text-ink">{t.windowBar.title}</p>
         <p className="text-xs text-dim">
-          {model.offsetLabel} · {localNow} local · {weekday(now, hotspot.timeZone)}
+          {model.offsetLabel} · {localNow} {t.windowBar.localSuffix} · {weekday(now, hotspot.timeZone)}
         </p>
       </div>
 
       <div
         className="relative mt-2 h-9 w-full overflow-hidden rounded border border-rule bg-deck"
         role="img"
-        aria-label={
-          `24-hour local window for ${hotspot.city}. ` +
-          `Peak estimate 11:00 to 20:00, evening estimate 18:00 to 19:00. ${eventSummary}.`
-        }
+        aria-label={`${t.windowBar.sectionTitle} — ${hotspot.city}. ${t.windowBar.peakEstimate}, ${t.windowBar.eveningEstimate}. ${eventSummary}.`}
       >
         <div
           className="absolute inset-y-0 border-x border-peak/60 bg-peak/30"
@@ -88,7 +85,7 @@ export function HotspotWindowBar({ hotspot, now, events, visitorZone }: Props) {
               left: pct(event.startMinute),
               width: pct(Math.max(0, event.endMinute - event.startMinute)),
             }}
-            title={`${event.name} · ${event.startLabel}–${event.endLabel} local`}
+            title={`${event.name} · ${event.startLabel}–${event.endLabel} ${t.windowBar.localSuffix}`}
           />
         ))}
         <div
@@ -109,19 +106,19 @@ export function HotspotWindowBar({ hotspot, now, events, visitorZone }: Props) {
       <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-dim">
         <li className="inline-flex items-center gap-1.5">
           <span className="h-2.5 w-4 rounded-sm border border-peak/60 bg-peak/30" aria-hidden />
-          Peak estimate 11:00–20:00
+          {t.windowBar.peakEstimate}
         </li>
         <li className="inline-flex items-center gap-1.5">
           <span className="h-2.5 w-4 rounded-sm border border-gold/70 bg-gold/35" aria-hidden />
-          Evening 18:00–19:00
+          {t.windowBar.eveningEstimate}
         </li>
         <li className="inline-flex items-center gap-1.5">
           <span className="h-2.5 w-4 rounded-sm bg-hot" aria-hidden />
-          Scheduled event
+          {t.windowBar.scheduledEvent}
         </li>
         <li className="inline-flex items-center gap-1.5">
           <span className="h-2.5 w-0.5 bg-ink" aria-hidden />
-          Now
+          {t.windowBar.now}
         </li>
       </ul>
 
@@ -130,28 +127,24 @@ export function HotspotWindowBar({ hotspot, now, events, visitorZone }: Props) {
           {model.scheduledEvents.map((event) => (
             <li key={event.id} className={event.isLive ? 'font-medium text-gold' : 'text-dim'}>
               {event.startLabel}–{event.endLabel} · {event.name}
-              {event.isLive ? ' · live' : ''}
+              {event.isLive ? ` · ${t.windowBar.liveTag}` : ''}
             </li>
           ))}
         </ul>
       )}
 
-      <p className="mt-1 text-xs text-dim">
-        {localRange} local = <span className="text-ink">{visitorRange}</span> your time
-      </p>
+      <p className="mt-1 text-xs text-dim">{t.windowBar.localToYours(localRange, visitorRange)}</p>
 
       {model.nextScheduledEvent && (
         <p className="mt-0.5 text-xs text-dim">
-          Next event: <span className="text-ink">{model.nextScheduledEvent.name}</span>{' '}
+          {t.windowBar.nextEvent} <span className="text-ink">{model.nextScheduledEvent.name}</span>{' '}
           {model.nextScheduledEvent.secondsUntil === 0
-            ? 'is live now'
-            : `in ${dur(model.nextScheduledEvent.secondsUntil)}`}
+            ? t.windowBar.isLiveNow
+            : t.city.inDuration(dur(model.nextScheduledEvent.secondsUntil))}
         </p>
       )}
 
-      <p className="mt-1 text-[11px] text-faint">
-        Schedule &amp; local-time window model — not measured live player activity.
-      </p>
+      <p className="mt-1 text-[11px] text-faint">{t.windowBar.modelNote}</p>
     </section>
   );
 }

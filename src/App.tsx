@@ -43,6 +43,7 @@ import { campfireHref } from './lib/platform';
 import { MQ, useMediaQuery } from './hooks/useMediaQuery';
 import { CONFIG } from './config';
 import { useI18n } from './i18n';
+import type { Messages } from './i18n/types';
 import type { PageRoute, Region } from './types';
 
 import { ToastProvider } from './components/Toast';
@@ -88,32 +89,32 @@ const tabFromHash = (): HomeTab => {
   return (HOME_TABS as readonly string[]).includes(h) ? (h as HomeTab) : 'spots';
 };
 
-function pageTitleFor(route: PageRoute, fallbackHome: string): string {
+function pageTitleFor(route: PageRoute, t: Messages): string {
   switch (route.kind) {
     case 'home':
-      return `PokeNow — ${fallbackHome}`;
+      return `PokeNow — ${t.nav.home}`;
     case 'spot':
       return `${route.spot.city}, ${route.spot.spot} — PokeNow`;
     case 'hotspots':
-      return 'Global Pokémon GO Raid Hotspots Directory — PokeNow';
+      return `${t.pages.hotspotsTitle} — PokeNow`;
     case 'events':
-      return 'Pokémon GO Event Schedule & Active Raid Bosses — PokeNow';
+      return `${t.nav.events} — PokeNow`;
     case 'timeline':
-      return 'Global Pokémon GO Raid & Event Timeline — PokeNow';
+      return `${t.timeline.title} — PokeNow`;
     case 'communities':
-      return 'Pokémon GO Raid Communities & Campfire Guide — PokeNow';
+      return `${t.nav.communities} — PokeNow`;
     case 'guides': {
       const guide = route.slug ? getGuide(route.slug) : undefined;
-      return guide ? `${guide.title} — PokeNow` : 'Pokémon GO Event & Time Zone Guides — PokeNow';
+      return guide ? `${guide.title} — PokeNow` : `${t.pages.guidesTitle} — PokeNow`;
     }
     case 'methodology':
-      return 'Ranking Methodology & Data Transparency — PokeNow';
+      return `${t.pages.methodologyTitle} — PokeNow`;
     case 'about':
-      return 'About PokeNow — Unofficial Fan-Made Raid & Event Utility';
+      return `${t.pages.aboutTitle} — PokeNow`;
     case 'contact':
-      return 'Contact & Error Reports — PokeNow';
+      return `${t.pages.contactTitle} — PokeNow`;
     case 'not-found':
-      return 'Page Not Found (404) — PokeNow';
+      return `${t.pages.notFoundTitle} — PokeNow`;
   }
 }
 
@@ -206,7 +207,7 @@ export default function App() {
     ) : null;
 
   useEffect(() => {
-    document.title = pageTitleFor(route, t.best.now);
+    document.title = pageTitleFor(route, t);
   }, [route, t]);
 
   const eventsHaveContent = feed.status === 'ready' && feed.events.length > 0;
@@ -216,7 +217,7 @@ export default function App() {
       <ReportProvider>
         <header className="border-b border-rule">
           <nav
-            aria-label="Primary"
+            aria-label={t.tabs.label}
             className="mx-auto flex h-14 max-w-4xl items-center justify-between gap-3 px-4 lg:max-w-7xl lg:px-6"
           >
             <div className="flex min-w-0 items-center gap-6">
@@ -265,7 +266,7 @@ export default function App() {
             className="mt-4 mb-2"
           />
 
-          <Suspense fallback={<div className="py-10 text-sm text-dim">Loading…</div>}>
+          <Suspense fallback={<div className="py-10 text-sm text-dim">{t.why.loading}</div>}>
           {route.kind === 'spot' && (
             <SpotPage
               spot={route.spot}
@@ -307,7 +308,7 @@ export default function App() {
                   className="inline-flex h-10 items-center gap-2 rounded-md px-3.5 text-sm font-semibold text-ink ring-1 ring-rule hover:ring-dim"
                 >
                   <CalendarClock className="size-4 text-gold" aria-hidden />
-                  Open global raid timeline
+                  {t.pages.openTimeline}
                 </a>
               </div>
               <div className="mt-6">
@@ -340,10 +341,10 @@ export default function App() {
               </div>
               <div className="mt-6 flex flex-wrap gap-4 border-t border-rule pt-4 text-sm text-dim">
                 <a href={eventsHref} className="underline underline-offset-4 hover:text-ink">
-                  Full upcoming event schedule
+                  {t.pages.fullEventSchedule}
                 </a>
                 <a href={methodologyHref} className="underline underline-offset-4 hover:text-ink">
-                  How event schedules and local times are calculated
+                  {t.pages.howScheduleCalculated}
                 </a>
               </div>
             </article>
@@ -357,18 +358,11 @@ export default function App() {
               </a>
               <header className="mt-4 border-b border-rule pb-4">
                 <h1 className="condensed text-4xl font-black text-ink sm:text-5xl">{t.community.title}</h1>
-                <p className="mt-2 max-w-prose text-sm text-dim">
-                  Public, admin-submitted Pokémon GO raid groups plus official tools for finding local players safely.
-                  PokeNow does not list spoofing, account-trading, or cheat-tool groups, and never invents placeholder
-                  communities.
-                </p>
+                <p className="mt-2 max-w-prose text-sm text-dim">{t.pages.communitiesPageIntro}</p>
               </header>
               <section className="mt-6 rounded-md border border-rule bg-deck/50 p-4">
-                <h2 className="semi-condensed text-base font-bold text-ink">Finding verified local groups today</h2>
-                <p className="mt-1 max-w-prose text-sm text-dim">
-                  For live nearby raids and officially recognized Community Ambassador meetups, start with the official
-                  Campfire companion app.
-                </p>
+                <h2 className="semi-condensed text-base font-bold text-ink">{t.pages.findingLocalTitle}</h2>
+                <p className="mt-1 max-w-prose text-sm text-dim">{t.pages.findingLocalBody}</p>
                 <div className="mt-3 flex flex-wrap gap-4 text-sm">
                   <a
                     href={campfireHref()}
@@ -383,7 +377,7 @@ export default function App() {
                     href="./guides/local-pokemon-go-communities"
                     className="text-dim underline underline-offset-4 hover:text-ink"
                   >
-                    Read the local communities guide
+                    {t.pages.readCommunitiesGuide}
                   </a>
                 </div>
               </section>
@@ -553,16 +547,16 @@ export default function App() {
 
                       <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2 border-t border-rule pt-4 text-sm text-dim">
                         <a href={hotspotsHref} className="underline underline-offset-4 hover:text-ink">
-                          Browse full hotspot guides
+                          {t.pages.browseHotspots}
                         </a>
                         <a href={timelineHref} className="underline underline-offset-4 hover:text-ink">
-                          Global raid timeline
+                          {t.pages.globalTimeline}
                         </a>
                         <a href={guidesHref} className="underline underline-offset-4 hover:text-ink">
-                          Practical guides
+                          {t.pages.practicalGuides}
                         </a>
                         <a href={methodologyHref} className="underline underline-offset-4 hover:text-ink">
-                          Methodology & data limits
+                          {t.pages.methodologyLimits}
                         </a>
                       </div>
                     </section>
@@ -584,13 +578,13 @@ export default function App() {
                   {tab === 'events' && (
                     <div className="space-y-8">
                       <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-rule bg-deck/50 px-3.5 py-2.5 text-sm">
-                        <span className="text-dim">Compare event start times across global time zones wave by wave.</span>
+                        <span className="text-dim">{t.pages.timelineBanner}</span>
                         <a
                           href={timelineHref}
                           className="inline-flex items-center gap-1.5 font-semibold text-ink underline underline-offset-4 hover:text-gold"
                         >
                           <CalendarClock className="size-4 text-gold" aria-hidden />
-                          Global timeline
+                          {t.pages.globalTimeline}
                         </a>
                       </div>
                       <EventSchedule now={now} feed={feed} />
@@ -609,7 +603,7 @@ export default function App() {
                       <CommunityList hotspotId={null} showAll />
                       <p className="mt-4 text-sm text-dim">
                         <a href={communitiesHref} className="underline underline-offset-4 hover:text-ink">
-                          Open the standalone communities &amp; Campfire guide
+                          {t.pages.communitiesStandalone}
                         </a>
                       </p>
                       <AdBanner
@@ -632,13 +626,13 @@ export default function App() {
                       </div>
                       <div className="flex flex-wrap gap-x-5 gap-y-2 border-t border-rule pt-4 text-sm text-dim">
                         <a href={guidesHref} className="font-medium text-ink underline underline-offset-4 hover:text-gold">
-                          Read all 5 practical guides
+                          {t.pages.readAllGuides}
                         </a>
                         <a href={methodologyHref} className="underline underline-offset-4 hover:text-ink">
-                          Full methodology
+                          {t.pages.fullMethodology}
                         </a>
                         <a href={contactHref} className="underline underline-offset-4 hover:text-ink">
-                          Contact &amp; error reports
+                          {t.pages.contactReports}
                         </a>
                       </div>
                     </div>

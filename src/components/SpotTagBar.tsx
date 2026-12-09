@@ -1,5 +1,6 @@
 import { CalendarClock, CloudSun, Flame, type LucideIcon } from 'lucide-react';
 import { useI18n } from '../i18n';
+import type { Messages } from '../i18n/types';
 import { useToast } from './Toast';
 import {
   hasMinimumSample,
@@ -33,11 +34,11 @@ const KIND_STYLES: Record<SpotTagKind, { Icon: LucideIcon; active: string }> = {
   event: { Icon: CalendarClock, active: 'border-gold/50 bg-gold/10 text-gold hover:border-gold' },
 };
 
-function freshnessLabel(freshness: TagFreshness, ageMs: number): string {
-  if (freshness === 'fresh') return 'Fresh';
-  if (freshness === 'expired') return 'Expired';
+function freshnessLabel(freshness: TagFreshness, ageMs: number, t: Messages): string {
+  if (freshness === 'fresh') return t.checkins.fresh;
+  if (freshness === 'expired') return t.checkins.expired;
   const minutes = Math.max(1, Math.round(ageMs / 60_000));
-  return `Older · ${minutes}m ago`;
+  return t.checkins.olderAgo(minutes);
 }
 
 /**
@@ -85,15 +86,15 @@ export function SpotTagBar({ spotId, entries, onVote, compact = false, showDetai
         onClick={() => void handleVote(kind)}
         title={
           lowSample
-            ? `${count}/${MIN_REPORT_SAMPLES} reports — unverified, low sample`
+            ? t.checkins.lowSample(count, MIN_REPORT_SAMPLES)
             : count > 0
-              ? `${count} community reports`
+              ? t.checkins.reportCount(count)
               : undefined
         }
         aria-label={
           count > 0
-            ? `${label} — ${count} community report${count === 1 ? '' : 's'}${lowSample ? ' (unverified)' : ''}`
-            : `${label} — add a check-in`
+            ? `${label} — ${t.checkins.reportCount(count)}${lowSample ? ` (${t.checkins.unverified})` : ''}`
+            : label
         }
         className={`${baseBtn} ${
           live ? KIND_STYLES[kind].active : 'border-rule bg-deck/60 text-dim hover:border-dim hover:text-ink'
@@ -106,7 +107,7 @@ export function SpotTagBar({ spotId, entries, onVote, compact = false, showDetai
             {count}
             {lowSample ? (
               <span className="text-[9px] font-normal opacity-70" aria-hidden>
-                unverified
+                {t.checkins.unverified}
               </span>
             ) : null}
           </span>
@@ -128,15 +129,11 @@ export function SpotTagBar({ spotId, entries, onVote, compact = false, showDetai
 
   return (
     <section className="rounded-xl border border-rule bg-deck/40 p-3">
-      <h3 className="text-sm font-semibold text-ink">
-        {`Community activity check-ins (unverified, expires in ${TTL_MINUTES} min)`}
-      </h3>
-      <p className="mt-1 text-xs text-dim">
-        Anonymous taps from other visitors, not confirmed by the maintainer. They never change the ranking.
-      </p>
+      <h3 className="text-sm font-semibold text-ink">{t.checkins.heading(TTL_MINUTES)}</h3>
+      <p className="mt-1 text-xs text-dim">{t.checkins.intro}</p>
 
       {rows.length === 0 || latest === null ? (
-        <p className="mt-2 text-xs text-dim">No recent community reports in the last hour.</p>
+        <p className="mt-2 text-xs text-dim">{t.checkins.empty}</p>
       ) : (
         <ul className="mt-2 space-y-1 text-xs">
           {rows.map(({ kind, entry }) => {
@@ -145,13 +142,11 @@ export function SpotTagBar({ spotId, entries, onVote, compact = false, showDetai
             return (
               <li key={kind} className="flex flex-wrap items-baseline gap-x-1.5">
                 <span className="font-medium text-ink">{labelFor(kind)}</span>
-                <span className="text-dim">
-                  {entry.count} {entry.count === 1 ? 'report' : 'reports'}
-                </span>
-                <span className="text-dim">· {freshnessLabel(freshness, now - entry.updatedAt)}</span>
+                <span className="text-dim">{t.checkins.reportCount(entry.count)}</span>
+                <span className="text-dim">· {freshnessLabel(freshness, now - entry.updatedAt, t)}</span>
                 {lowSample && (
                   <span className="font-medium text-gold">
-                    {`Unverified community reports · Low sample (${entry.count}/${MIN_REPORT_SAMPLES})`}
+                    {t.checkins.lowSample(entry.count, MIN_REPORT_SAMPLES)}
                   </span>
                 )}
               </li>
@@ -161,9 +156,7 @@ export function SpotTagBar({ spotId, entries, onVote, compact = false, showDetai
       )}
 
       <div className="mt-2 flex flex-wrap items-center gap-1.5">{SPOT_TAG_KINDS.map(renderButton)}</div>
-      <p className="mt-2 text-[11px] text-dim">
-        {`Reports stay for ${TTL_MINUTES} minutes. Counts are reported by visitors and are not verified.`}
-      </p>
+      <p className="mt-2 text-[11px] text-dim">{t.checkins.footer(TTL_MINUTES)}</p>
     </section>
   );
 }

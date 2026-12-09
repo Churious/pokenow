@@ -28,67 +28,77 @@ function arrivalSentence(s: ScoredHotspot, t: Messages, dur: (n: number) => stri
 }
 
 /** Plain-language reason, separating a schedule fact from a local-time estimate. */
-function reasonText(s: ScoredHotspot, dur: (n: number) => string): string {
+function reasonText(s: ScoredHotspot, t: Messages, dur: (n: number) => string): string {
   const reason = s.reason;
-  if (!reason) return 'Ranked from each hotspot’s local clock and the community event schedule.';
+  if (!reason) return t.why.fallback;
 
   if (reason.kind === 'golden-estimate') {
     return reason.endsInSeconds !== undefined
-      ? `The 18:00–19:00 local evening window is open, ${dur(reason.endsInSeconds)} left. No scheduled event is confirmed for this date.`
-      : 'The 18:00–19:00 local evening window is open. No scheduled event is confirmed for this date.';
+      ? t.why.goldenEstimateLeft(dur(reason.endsInSeconds))
+      : t.why.goldenEstimate;
   }
   if (reason.kind === 'peak-estimate') {
     return reason.endsInSeconds !== undefined
-      ? `Inside the 11:00–20:00 local peak window, ${dur(reason.endsInSeconds)} left.`
-      : 'Inside the 11:00–20:00 local peak window.';
+      ? t.why.peakEstimateLeft(dur(reason.endsInSeconds))
+      : t.why.peakEstimate;
   }
   if (reason.kind === 'upcoming-estimate') {
-    return `No window is open now; this spot reaches its next one first, in ${dur(reason.startsInSeconds ?? s.secondsUntilNextWindow)}.`;
+    return t.why.upcomingEstimate(dur(reason.startsInSeconds ?? s.secondsUntilNextWindow));
   }
 
   const name =
     reason.kind === 'raid-hour'
-      ? 'Raid Hour'
+      ? t.status.raidHour
       : reason.kind === 'spotlight-hour'
-        ? 'Spotlight Hour'
-        : (reason.eventName ?? 'A scheduled event');
-  if (reason.endsInSeconds !== undefined) return `${name} is scheduled now, ${dur(reason.endsInSeconds)} left.`;
-  if (reason.startsInSeconds !== undefined) return `${name} starts in ${dur(reason.startsInSeconds)}.`;
-  return `${name} is scheduled now.`;
+        ? t.status.spotlightHour
+        : (reason.eventName ?? t.why.scheduledEventFallback);
+  if (reason.endsInSeconds !== undefined) return t.why.eventLeft(name, dur(reason.endsInSeconds));
+  if (reason.startsInSeconds !== undefined) return t.why.eventStarts(name, dur(reason.startsInSeconds));
+  return t.why.eventNow(name);
 }
 
 /** What the ranking actually reads, in the order the engine applies it. */
-function dataBasisLabel(s: ScoredHotspot): string {
+function dataBasisLabel(s: ScoredHotspot, t: Messages): string {
   const basis = s.reason?.dataBasis;
-  if (basis === 'event-schedule') return 'Event schedule + local-time estimate';
-  if (basis === 'schedule-plus-estimate') return 'Weekly event pattern + local-time estimate';
-  return 'Local-time estimate only';
+  if (basis === 'event-schedule') return t.why.basisEventSchedule;
+  if (basis === 'schedule-plus-estimate') return t.why.basisSchedulePlusEstimate;
+  return t.why.basisLocalEstimateOnly;
 }
 
-const TIE_BREAKER_TEXT = {
-  'scheduled-event': 'a scheduled event outranks a local-time estimate',
-  tier: 'a higher arrival tier won',
-  'soonest-window': 'its next window opens sooner',
-  'shorter-wait': 'it has the shorter cooldown wait',
-  'closer-distance': 'it is closer to your last action',
-  'alphabetical-id': 'the inputs were identical, so the stable id decided',
-} as const;
+function tieBreakerText(reason: NonNullable<ScoredHotspot['reason']>['tieBreaker'], t: Messages): string | null {
+  switch (reason) {
+    case 'scheduled-event':
+      return t.why.tieReasons.scheduledEvent;
+    case 'tier':
+      return t.why.tieReasons.tier;
+    case 'soonest-window':
+      return t.why.tieReasons.soonestWindow;
+    case 'shorter-wait':
+      return t.why.tieReasons.shorterWait;
+    case 'closer-distance':
+      return t.why.tieReasons.closerDistance;
+    case 'alphabetical-id':
+      return t.why.tieReasons.alphabeticalId;
+    default:
+      return null;
+  }
+}
 
 function WhyRecommended({ best }: { best: ScoredHotspot }) {
   const { t, dur } = useI18n();
-  const tie = best.reason?.tieBreaker;
+  const tie = tieBreakerText(best.reason?.tieBreaker, t);
 
   return (
     <div className="mt-4 max-w-prose border-l-2 border-rule pl-3 text-xs leading-relaxed">
       <p className="text-[11px] font-bold tracking-wide text-faint uppercase">{t.best.whyLabel}</p>
       <dl className="mt-1.5 space-y-1">
         <div className="flex flex-wrap gap-x-2">
-          <dt className="shrink-0 text-dim">Reason</dt>
-          <dd className="min-w-0 text-ink">{reasonText(best, dur)}</dd>
+          <dt className="shrink-0 text-dim">{t.why.reasonLabel}</dt>
+          <dd className="min-w-0 text-ink">{reasonText(best, t, dur)}</dd>
         </div>
         <div className="flex flex-wrap gap-x-2">
-          <dt className="shrink-0 text-dim">Data basis</dt>
-          <dd className="min-w-0 text-ink">{dataBasisLabel(best)}</dd>
+          <dt className="shrink-0 text-dim">{t.why.dataBasisLabel}</dt>
+          <dd className="min-w-0 text-ink">{dataBasisLabel(best, t)}</dd>
         </div>
         <div className="flex flex-wrap gap-x-2">
           <dt className="shrink-0 text-dim">{t.best.liveActivityLabel}</dt>
@@ -96,15 +106,13 @@ function WhyRecommended({ best }: { best: ScoredHotspot }) {
         </div>
         {tie && (
           <div className="flex flex-wrap gap-x-2">
-            <dt className="shrink-0 text-dim">Tie-breaker</dt>
-            <dd className="min-w-0 text-dim">
-              Ahead of the next spot because {TIE_BREAKER_TEXT[tie]}.
-            </dd>
+            <dt className="shrink-0 text-dim">{t.why.tieBreakerLabel}</dt>
+            <dd className="min-w-0 text-dim">{t.why.tieAhead(tie)}</dd>
           </div>
         )}
       </dl>
       <a href={methodologyHref} className="mt-1.5 inline-block font-medium text-ink underline underline-offset-4 hover:text-gold">
-        How ranking works
+        {t.why.howRankingWorks}
       </a>
     </div>
   );

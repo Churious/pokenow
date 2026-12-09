@@ -80,7 +80,7 @@ export function SpotPage({
   /** Full feed state, used for method notes when the caller has it. */
   feed?: FeedState;
 }) {
-  const { t, dur, weekday } = useI18n();
+  const { t, dur, weekday, locale } = useI18n();
   const scored = ranked.find((s) => s.hotspot.id === spot.id);
   if (!scored) return null;
   const { clock } = scored;
@@ -173,7 +173,7 @@ export function SpotPage({
 
         <section aria-labelledby="window-title" className="mt-8 border-t border-rule pt-5">
           <h2 id="window-title" className="semi-condensed text-lg font-bold text-ink">
-            24-hour local window
+            {t.windowBar.sectionTitle}
           </h2>
           <div className="mt-3">
             <HotspotWindowBar hotspot={spot} now={now} events={eventList} visitorZone={zone} />
@@ -183,28 +183,29 @@ export function SpotPage({
         {editorial && (
           <section aria-labelledby="editorial-title" className="mt-10 border-t border-rule pt-6">
             <h2 id="editorial-title" className="semi-condensed text-lg font-bold text-ink">
-              Place and play guide
+              {t.spotGuide.title}
             </h2>
+            {locale !== 'en' && <p className="mt-1 text-xs text-faint">{t.spotGuide.englishContentNote}</p>}
             <p className="mt-3 max-w-prose text-sm leading-relaxed text-dim">{editorial.overview}</p>
 
             {editorial.selectionReason && (
               <p className="mt-3 max-w-prose text-sm leading-relaxed text-dim">
-                <span className="font-semibold text-ink">Why this spot: </span>
+                <span className="font-semibold text-ink">{t.spotGuide.whySpot} </span>
                 {editorial.selectionReason}
               </p>
             )}
 
             <div className="mt-5 grid gap-5 sm:grid-cols-2">
-              <NoteList title="Getting there" items={editorial.transitNotes} />
-              <NoteList title="Access" items={editorial.accessNotes} />
-              <NoteList title="Playing here" items={editorial.localPlayNotes} />
-              <NoteList title="Events" items={editorial.eventNotes} />
-              <NoteList title="Community" items={editorial.communityNotes} />
+              <NoteList title={t.spotGuide.gettingThere} items={editorial.transitNotes} />
+              <NoteList title={t.spotGuide.access} items={editorial.accessNotes} />
+              <NoteList title={t.spotGuide.playingHere} items={editorial.localPlayNotes} />
+              <NoteList title={t.spotGuide.events} items={editorial.eventNotes} />
+              <NoteList title={t.spotGuide.community} items={editorial.communityNotes} />
             </div>
 
             {editorial.nearbyComparison && (
               <p className="mt-5 max-w-prose text-sm leading-relaxed text-dim">
-                <span className="font-semibold text-ink">Compared with nearby spots: </span>
+                <span className="font-semibold text-ink">{t.spotGuide.nearbyComparison} </span>
                 {editorial.nearbyComparison}
               </p>
             )}
@@ -216,7 +217,7 @@ export function SpotPage({
             {editorial.sources.length > 0 && (
               <section aria-labelledby="editorial-sources-title" className="mt-5">
                 <h3 id="editorial-sources-title" className="text-sm font-semibold text-ink">
-                  Verified sources
+                  {t.spotGuide.verifiedSources}
                 </h3>
                 <ul className="mt-1.5 flex flex-wrap gap-x-5 gap-y-1.5 text-sm">
                   {editorial.sources.map((source) => (
@@ -238,9 +239,9 @@ export function SpotPage({
 
             <p className="mt-3 text-xs text-faint">
               {editorial.lastVerified
-                ? `Last verified: ${editorial.lastVerified}`
-                : 'Editorial facts have not been dated yet.'}{' '}
-              · PokeNow does not publish Gym or PokéStop locations.
+                ? t.spotGuide.lastVerified(editorial.lastVerified)
+                : t.spotGuide.notDated}{' '}
+              · {t.spotGuide.noGymData}
             </p>
           </section>
         )}
@@ -256,12 +257,9 @@ export function SpotPage({
 
         <section aria-labelledby="activity-title" className="mt-10 border-t border-rule pt-6">
           <h2 id="activity-title" className="semi-condensed text-lg font-bold text-ink">
-            Community activity check-ins
+            {t.spotGuide.checkinsTitle}
           </h2>
-          <p className="mt-1 max-w-prose text-sm text-dim">
-            Anonymous visitor taps, shown as reported and never used in the ranking. Nothing here is live player
-            telemetry or maintainer-confirmed.
-          </p>
+          <p className="mt-1 max-w-prose text-sm text-dim">{t.spotGuide.checkinsDesc}</p>
           <div className="mt-3">
             {onVoteTag ? (
               <SpotTagBar
@@ -272,28 +270,28 @@ export function SpotPage({
                 nowMs={now.getTime()}
               />
             ) : (
-              <p className="text-sm text-dim">Check-ins are available in the interactive app.</p>
+              <p className="text-sm text-dim">{t.checkins.empty}</p>
             )}
           </div>
           <p className="mt-3 text-sm text-dim">
-            Place information out of date?{' '}
+            {t.spotGuide.outOfDate}{' '}
             <ReportLink kind="spot-error" className="font-medium text-ink underline underline-offset-4 hover:text-gold">
-              Report a hotspot problem
+              {t.spotGuide.reportSpotProblem}
             </ReportLink>{' '}
-            or open a{' '}
+            {t.spotGuide.orOpen}{' '}
             <a
               href={`${CONFIG.githubUrl}/issues/new/choose`}
               target="_blank"
               rel="noopener noreferrer"
               className="font-medium text-ink underline underline-offset-4 hover:text-gold"
             >
-              GitHub issue
+              {t.spotGuide.githubIssue}
             </a>
             .
           </p>
           <p className="mt-2 text-xs text-faint">
             <a href={methodologyHref} className="underline underline-offset-4 hover:text-ink">
-              How ranking and check-ins work
+              {t.spotGuide.howCheckinsWork}
             </a>
           </p>
         </section>
