@@ -9,10 +9,11 @@ const CLIENT_RE = /^ca-pub-\d{10,20}$/;
 
 /**
  * AdSense site setup, driven by VITE_ADSENSE_CLIENT ("ca-pub-…"):
- *  - adds the account meta tag and the AdSense loader to every page's <head>
+ *  - adds the account meta tag and the AdSense loader to every app page's <head>
  *    (what the AdSense crawler looks for when verifying the site), and
  *  - emits /ads.txt with the matching publisher line.
  * With no client id, nothing is added — dev builds and forks stay ad-free.
+ * The generated 404 page is stripped again by `noAdsOnErrorPage()` below.
  */
 function adsense(client: string): Plugin {
   const valid = CLIENT_RE.test(client);
@@ -85,6 +86,28 @@ function analytics(cfToken: string, goatCode: string): Plugin {
   };
 }
 
+/**
+ * 404.html is a courtesy page, not publisher content: drop the AdSense account
+ * meta and loader from it (AdSense: no ads on error pages). `sitePages()` copies
+ * index.html after `adsense()` has injected the tags, and also uses
+ * `enforce: 'post'`, so this plugin must stay after it in the config.
+ */
+function noAdsOnErrorPage(): Plugin {
+  const ADS_TAGS = [
+    /\s*<meta name="google-adsense-account"[^>]*>/g,
+    /\s*<script[^>]*\bid="adsbygoogle-js"[^>]*><\/script>/g,
+  ];
+  return {
+    name: 'pokenow-no-ads-on-404',
+    enforce: 'post',
+    generateBundle(_options, bundle) {
+      const page = bundle['404.html'];
+      if (!page || page.type !== 'asset' || typeof page.source !== 'string') return;
+      for (const tag of ADS_TAGS) page.source = page.source.replace(tag, '');
+    },
+  };
+}
+
 // https://vite.dev/config/
 /**
  * Starts the two biggest first-paint downloads together with the HTML instead
@@ -139,6 +162,8 @@ export default defineConfig(({ mode }) => {
       analytics(env.VITE_CF_ANALYTICS_TOKEN ?? '', env.VITE_GOATCOUNTER_CODE ?? ''),
       preloadCritical(),
       sitePages(env.VITE_SITE_URL || 'https://churious.github.io/pokenow/'),
+      // After sitePages(): strips the AdSense tags from the generated 404 page.
+      noAdsOnErrorPage(),
       // Installable app + offline app shell. Map tiles and ads are never cached.
       VitePWA({
         registerType: 'autoUpdate',
@@ -168,7 +193,19 @@ export default defineConfig(({ mode }) => {
           // Link-preview images are for other sites' crawlers, not for offline use.
           globIgnores: ['og/**'],
           navigateFallback: 'index.html',
-          navigateFallbackDenylist: [/privacy/, /ads\.txt$/, /sitemap\.xml$/, /robots\.txt$/, /naver.*\.html$/],
+          // Standalone static pages and root files must never be handed to the app
+          // shell: privacy.html, ads.txt, the sitemap/robots files, host
+          // verification pages, 404.html and the info pages emitted by
+          // scripts/site-pages.ts all load their own HTML.
+          navigateFallbackDenylist: [
+            /\/privacy(?:\.html)?(?:$|\?)/,
+            /\/ads\.txt(?:$|\?)/,
+            /\/sitemap\.xml(?:$|\?)/,
+            /\/robots\.txt(?:$|\?)/,
+            /\/naver[^/]*\.html(?:$|\?)/,
+            /\/404\.html(?:$|\?)/,
+            /\/(?:hotspots|events|timeline|communities|guides|methodology|about|contact)(?:\.html)?(?:\/.*)?(?:$|\?)/,
+          ],
           cleanupOutdatedCaches: true,
         },
       }),

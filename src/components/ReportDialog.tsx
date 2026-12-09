@@ -1,13 +1,24 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { ChevronDown, Plus, X } from 'lucide-react';
 import { CONFIG, REPORTS_ENABLED } from '../config';
+import { HOTSPOTS } from '../data/hotspots';
+import { currentSpot } from '../lib/routes';
 import { issueTemplateUrl } from '../lib/github';
 import { LANGUAGE_NAMES, useI18n } from '../i18n';
 
-export type ReportKind = 'translation' | 'hotspot' | 'community';
+export type ReportKind = 'translation' | 'hotspot' | 'community' | 'spot-error';
 
 /** Same options as .github/ISSUE_TEMPLATE/community.yml and PLATFORMS in worker/report-worker.js. */
 const PLATFORMS = ['Discord', 'KakaoTalk Open Chat', 'LINE', 'Telegram', 'WhatsApp', 'Other'] as const;
+
+/** Same categories as SPOT_ERROR_CATEGORIES in worker/report-worker.js. */
+const SPOT_ERROR_CATEGORIES = [
+  { value: 'coordinates', label: 'Wrong or outdated coordinates' },
+  { value: 'access', label: 'Access restrictions' },
+  { value: 'hours', label: 'Unavailable or wrong hours' },
+  { value: 'schedule', label: 'Event schedule is wrong' },
+  { value: 'other', label: 'Other factual error' },
+] as const;
 
 type TurnstileApi = {
   render: (el: HTMLElement, opts: Record<string, unknown>) => string;
@@ -96,6 +107,8 @@ const input =
 export function ReportProvider({ children }: { children: ReactNode }) {
   const { t, locale } = useI18n();
   const [kind, setKind] = useState<ReportKind | null>(null);
+  /** Spot preselected for a spot-error report: the page you are on, else the first hotspot. */
+  const [spotId] = useState(() => currentSpot()?.id ?? HOTSPOTS[0]?.id ?? '');
   const [status, setStatus] = useState<Status>({ phase: 'idle' });
   const [token, setToken] = useState('');
   const [noteOpen, setNoteOpen] = useState(false);
@@ -164,7 +177,9 @@ export function ReportProvider({ children }: { children: ReactNode }) {
     const body =
       kind === 'translation'
         ? { ...data, type: 'translation', language: locale, page: window.location.href.split('#')[0] }
-        : { ...data, type: kind };
+        : kind === 'spot-error'
+          ? { ...data, type: 'spot-error', page: window.location.href.split('#')[0] }
+          : { ...data, type: kind };
     try {
       const r = await fetch(`${CONFIG.report.url.replace(/\/$/, '')}/report`, {
         method: 'POST',
@@ -216,7 +231,9 @@ export function ReportProvider({ children }: { children: ReactNode }) {
                       ? t.report.translationTitle
                       : kind === 'community'
                         ? t.report.communityTitle
-                        : t.report.hotspotTitle}
+                        : kind === 'spot-error'
+                          ? 'Report a spot error'
+                          : t.report.hotspotTitle}
                   </h2>
                   {kind === 'translation' && <p className="mt-1.5 text-sm text-dim">{LANGUAGE_NAMES[locale]}</p>}
                 </div>
@@ -325,6 +342,65 @@ export function ReportProvider({ children }: { children: ReactNode }) {
                         </label>
                       </div>
                     </>
+                  ) : kind === 'spot-error' ? (
+                    <>
+                      <label className={fieldLabel}>
+                        Spot
+                        <span className="relative block">
+                          <select
+                            name="spotId"
+                            required
+                            defaultValue={spotId}
+                            className={`${input} cursor-pointer appearance-none truncate pr-6`}
+                          >
+                            {HOTSPOTS.map((h) => (
+                              <option key={h.id} value={h.id} className="bg-night">
+                                {h.city} — {h.spot}
+                              </option>
+                            ))}
+                          </select>
+                          <ChevronDown
+                            className="pointer-events-none absolute top-1/2 right-0 size-4 -translate-y-1/2 text-faint"
+                            aria-hidden
+                          />
+                        </span>
+                      </label>
+                      <label className={fieldLabel}>
+                        What is wrong
+                        <span className="relative block">
+                          <select
+                            name="category"
+                            required
+                            defaultValue="coordinates"
+                            className={`${input} cursor-pointer appearance-none truncate pr-6`}
+                          >
+                            {SPOT_ERROR_CATEGORIES.map((c) => (
+                              <option key={c.value} value={c.value} className="bg-night">
+                                {c.label}
+                              </option>
+                            ))}
+                          </select>
+                          <ChevronDown
+                            className="pointer-events-none absolute top-1/2 right-0 size-4 -translate-y-1/2 text-faint"
+                            aria-hidden
+                          />
+                        </span>
+                      </label>
+                      <label className={fieldLabel}>
+                        Details
+                        <textarea name="details" required maxLength={1000} rows={3} className={input} />
+                      </label>
+                      <label className={fieldLabel}>
+                        Source URL or reference (optional)
+                        <input
+                          name="source"
+                          maxLength={500}
+                          inputMode="url"
+                          placeholder="Link, map pin or announcement"
+                          className={input}
+                        />
+                      </label>
+                    </>
                   ) : (
                     <>
                       <div className="grid grid-cols-[2fr_3fr] gap-4">
@@ -355,31 +431,32 @@ export function ReportProvider({ children }: { children: ReactNode }) {
                     </>
                   )}
 
-                  {noteOpen ? (
-                    <label className={fieldLabel}>
-                      {kind === 'translation'
-                        ? t.report.notes
-                        : kind === 'community'
-                          ? t.report.description
-                          : t.report.note}
-                      <textarea
-                        name={kind === 'translation' ? 'notes' : kind === 'community' ? 'description' : 'note'}
-                        maxLength={kind === 'community' ? 300 : 1000}
-                        rows={2}
-                        autoFocus
-                        className={input}
-                      />
-                    </label>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => setNoteOpen(true)}
-                      className="inline-flex items-center gap-1.5 text-sm text-dim underline underline-offset-4 hover:text-ink"
-                    >
-                      <Plus className="size-4" aria-hidden />
-                      {t.report.addNote}
-                    </button>
-                  )}
+                  {kind !== 'spot-error' &&
+                    (noteOpen ? (
+                      <label className={fieldLabel}>
+                        {kind === 'translation'
+                          ? t.report.notes
+                          : kind === 'community'
+                            ? t.report.description
+                            : t.report.note}
+                        <textarea
+                          name={kind === 'translation' ? 'notes' : kind === 'community' ? 'description' : 'note'}
+                          maxLength={kind === 'community' ? 300 : 1000}
+                          rows={2}
+                          autoFocus
+                          className={input}
+                        />
+                      </label>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setNoteOpen(true)}
+                        className="inline-flex items-center gap-1.5 text-sm text-dim underline underline-offset-4 hover:text-ink"
+                      >
+                        <Plus className="size-4" aria-hidden />
+                        {t.report.addNote}
+                      </button>
+                    ))}
 
                   <div ref={widgetRef} className="empty:hidden" />
 
