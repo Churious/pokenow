@@ -18,6 +18,12 @@ function readDismissed(): boolean {
 /**
  * Mobile-only bottom anchor ad with a close button.
  *
+ * OFF unless VITE_AD_ANCHOR_ENABLED is "true" (CONFIG.adsense.placements.anchor):
+ * covering the bottom of a phone screen is the most intrusive format AdSense
+ * offers, so it is never switched on by merely configuring a slot id. Callers may
+ * additionally pass `eligible={false}` (e.g. on an error or empty screen) and the
+ * bar disappears with its reserved body padding.
+ *
  * AdSense sticky-ad rules this component is designed around:
  *  - fixed-size unit ≤ 300px wide (300×50 here),
  *  - moves only on the vertical axis (pinned to the bottom edge),
@@ -27,14 +33,16 @@ function readDismissed(): boolean {
  * The close button sits OUTSIDE the ad frame with its own hit area so a tap
  * on "close" can never land on the creative.
  *
- * With no publisher id/slot configured, the whole bar is absent — including
- * the extra bottom padding and the close button.
+ * With no publisher id, no slot, or the placement disabled, the whole bar is
+ * absent — including the extra bottom padding and the close button.
  */
-export function StickyAnchorAd() {
+export function StickyAnchorAd({ eligible = true }: { eligible?: boolean }) {
   const [dismissed, setDismissed] = useState(readDismissed);
   const { t } = useI18n();
   const isDesktop = useMediaQuery(MQ.md);
-  const enabled = Boolean(CONFIG.adsense.client && CONFIG.adsense.slots.anchor);
+  const enabled = Boolean(
+    eligible && CONFIG.adsense.placements.anchor && CONFIG.adsense.client && CONFIG.adsense.slots.anchor,
+  );
 
   // Reserve space at the bottom of the page so the anchor never covers content.
   useEffect(() => {
@@ -43,7 +51,7 @@ export function StickyAnchorAd() {
     return () => document.body.classList.remove('pb-28', 'md:pb-0');
   }, [enabled, dismissed, isDesktop]);
 
-  // No ad configured, dismissed, or desktop → nothing at all.
+  // Disabled placement, ineligible screen, dismissed, or desktop → nothing at all.
   if (!enabled || dismissed || isDesktop) return null;
 
   const close = () => {
