@@ -12,13 +12,7 @@ export type ReportKind = 'translation' | 'hotspot' | 'community' | 'spot-error';
 const PLATFORMS = ['Discord', 'KakaoTalk Open Chat', 'LINE', 'Telegram', 'WhatsApp', 'Other'] as const;
 
 /** Same categories as SPOT_ERROR_CATEGORIES in worker/report-worker.js. */
-const SPOT_ERROR_CATEGORIES = [
-  { value: 'coordinates', label: 'Wrong or outdated coordinates' },
-  { value: 'access', label: 'Access restrictions' },
-  { value: 'hours', label: 'Unavailable or wrong hours' },
-  { value: 'schedule', label: 'Event schedule is wrong' },
-  { value: 'other', label: 'Other factual error' },
-] as const;
+const SPOT_ERROR_CATEGORIES = ['coordinates', 'access', 'hours', 'schedule', 'other'] as const;
 
 type TurnstileApi = {
   render: (el: HTMLElement, opts: Record<string, unknown>) => string;
@@ -232,7 +226,7 @@ export function ReportProvider({ children }: { children: ReactNode }) {
                       : kind === 'community'
                         ? t.report.communityTitle
                         : kind === 'spot-error'
-                          ? 'Report a spot error'
+                          ? t.spotError.title
                           : t.report.hotspotTitle}
                   </h2>
                   {kind === 'translation' && <p className="mt-1.5 text-sm text-dim">{LANGUAGE_NAMES[locale]}</p>}
@@ -345,7 +339,7 @@ export function ReportProvider({ children }: { children: ReactNode }) {
                   ) : kind === 'spot-error' ? (
                     <>
                       <label className={fieldLabel}>
-                        Spot
+                        {t.spotError.spotLabel}
                         <span className="relative block">
                           <select
                             name="spotId"
@@ -366,7 +360,7 @@ export function ReportProvider({ children }: { children: ReactNode }) {
                         </span>
                       </label>
                       <label className={fieldLabel}>
-                        What is wrong
+                        {t.spotError.categoryLabel}
                         <span className="relative block">
                           <select
                             name="category"
@@ -375,8 +369,8 @@ export function ReportProvider({ children }: { children: ReactNode }) {
                             className={`${input} cursor-pointer appearance-none truncate pr-6`}
                           >
                             {SPOT_ERROR_CATEGORIES.map((c) => (
-                              <option key={c.value} value={c.value} className="bg-night">
-                                {c.label}
+                              <option key={c} value={c} className="bg-night">
+                                {t.spotError.categories[c]}
                               </option>
                             ))}
                           </select>
@@ -387,16 +381,23 @@ export function ReportProvider({ children }: { children: ReactNode }) {
                         </span>
                       </label>
                       <label className={fieldLabel}>
-                        Details
-                        <textarea name="details" required maxLength={1000} rows={3} className={input} />
+                        {t.spotError.detailsLabel}
+                        <textarea
+                          name="details"
+                          required
+                          maxLength={1000}
+                          rows={3}
+                          placeholder={t.spotError.detailsPlaceholder}
+                          className={input}
+                        />
                       </label>
                       <label className={fieldLabel}>
-                        Source URL or reference (optional)
+                        {t.spotError.sourceLabel}
                         <input
                           name="source"
                           maxLength={500}
                           inputMode="url"
-                          placeholder="Link, map pin or announcement"
+                          placeholder={t.spotError.sourcePlaceholder}
                           className={input}
                         />
                       </label>

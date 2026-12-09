@@ -104,9 +104,7 @@ export function EventSchedule({ now, feed, hideHeader = false }: { now: Date; fe
             {t.schedule.officialNews}
           </a>
         </p>
-        <p className="mt-1 max-w-prose text-xs text-faint">
-          The feed request failed, so this is a network or upstream problem, not an empty calendar.
-        </p>
+        <p className="mt-1 max-w-prose text-xs text-faint">{t.transparency.feedErrorDetail}</p>
       </>
     );
   } else {
@@ -138,9 +136,7 @@ export function EventSchedule({ now, feed, hideHeader = false }: { now: Date; fe
         {upcoming.length === 0 ? (
           <>
             <p className="mt-4 text-sm text-ink">{t.schedule.empty}</p>
-            <p className="mt-1 max-w-prose text-xs text-faint">
-              The feed loaded successfully and currently lists no upcoming events in this window.
-            </p>
+            <p className="mt-1 max-w-prose text-xs text-faint">{t.transparency.feedEmptyDetail}</p>
           </>
         ) : (
           <ul className="mt-4 divide-y divide-rule border-y border-rule">
@@ -199,9 +195,9 @@ export function EventSchedule({ now, feed, hideHeader = false }: { now: Date; fe
           role="status"
           className="mt-3 max-w-prose rounded-md border border-rule bg-deck px-3 py-2 text-xs leading-relaxed text-gold"
         >
-          Showing a cached copy of this schedule
-          {feed.refreshFailed ? ' — the latest refresh failed' : ' while a refresh is still running'}. Times may be out
-          of date.
+          {t.transparency.staleBanner}
+          {feed.refreshFailed ? t.transparency.staleFailedSuffix : t.transparency.staleRefreshingSuffix}
+          {t.transparency.staleEndNote}
         </p>
       )}
       {body}
