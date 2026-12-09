@@ -65,6 +65,11 @@ export function TravelPanel({ hotspots, travel, onChange, now, className = '' }:
         {t.travel.title}
       </h2>
       <p className="mt-1 max-w-prose text-sm text-dim">{t.travel.intro}</p>
+      <p className="mt-2 max-w-prose text-xs leading-relaxed text-faint">
+        Waits use unofficial community distance-cooldown estimates. They are not official rules and not real-world
+        travel time, and they give no guarantee about account safety, sanction avoidance or Terms of Service
+        compliance. Play legitimately where you can.
+      </p>
 
       <div role="radiogroup" aria-label={t.travel.statusLabel} className="mt-4 grid grid-cols-3 rounded-md ring-1 ring-rule">
         {MODES.map((m) => {

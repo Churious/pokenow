@@ -39,6 +39,11 @@ export function CooldownGuide() {
       {open && (
         <div id="cooldown-panel" className="pb-6">
           <p className="max-w-prose text-sm text-dim">{t.cooldown.intro}</p>
+          <p className="mt-2 max-w-prose text-xs leading-relaxed text-faint">
+            Unofficial community estimates only — not official rules and not real-world travel time. They do not
+            guarantee account safety, sanction avoidance or Terms of Service compliance. Follow the Pokémon GO Terms
+            of Service, play locally where you can, and use official Remote Raid Passes or Campfire for events.
+          </p>
 
           <table className="mt-4 w-full max-w-md text-sm">
             <caption className="sr-only">{t.cooldown.title}</caption>

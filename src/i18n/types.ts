@@ -28,6 +28,15 @@ export interface Messages {
     home: string;
     language: string;
     utc: string;
+    /** Primary header/footer navigation, one label per top-level page. */
+    hotspots: string;
+    events: string;
+    timeline: string;
+    communities: string;
+    guides: string;
+    methodology: string;
+    about: string;
+    contact: string;
   };
 
   status: {
@@ -50,6 +59,11 @@ export interface Messages {
     peakEndsIn: (d: string) => string;
     allQuiet: (d: string) => string;
     dialLabel: string;
+    /** Heading of the recommendation-rationale block. */
+    whyLabel: string;
+    /** Honesty cue: PokeNow has no player-count or lobby-size data. */
+    liveActivityLabel: string;
+    notAvailable: string;
   };
 
   list: {

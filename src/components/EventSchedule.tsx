@@ -10,8 +10,10 @@ import {
   type EventStatus,
   type GoEvent,
 } from '../lib/schedule';
+import { eventsTransparency } from '../lib/transparency';
 import { useI18n } from '../i18n';
 import type { Messages } from '../i18n/types';
+import { TransparencyNotice } from './TransparencyNotice';
 
 /** How far ahead the list looks, and how many rows it shows. */
 const HORIZON_DAYS = 14;
@@ -51,7 +53,7 @@ function kindLabel(e: GoEvent, t: Messages): string {
  * Raid bosses on now, then the next two weeks of events from the community feed
  * (lib/schedule.ts). Names only — no Pokémon artwork (copyright).
  */
-export function EventSchedule({ now, feed }: { now: Date; feed: FeedState }) {
+export function EventSchedule({ now, feed, hideHeader = false }: { now: Date; feed: FeedState; hideHeader?: boolean }) {
   const { t, locale, dur } = useI18n();
 
   const dateFmt = new Intl.DateTimeFormat(locale, { timeZone: 'UTC', month: 'short', day: 'numeric', weekday: 'short' });
@@ -95,12 +97,17 @@ export function EventSchedule({ now, feed }: { now: Date; feed: FeedState }) {
     body = <p className="mt-3 text-sm text-dim">{t.schedule.loading}</p>;
   } else if (feed.status === 'error') {
     body = (
-      <p className="mt-3 text-sm text-ink">
-        {t.schedule.error}{' '}
-        <a href={OFFICIAL_NEWS} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">
-          {t.schedule.officialNews}
-        </a>
-      </p>
+      <>
+        <p className="mt-3 text-sm text-ink">
+          {t.schedule.error}{' '}
+          <a href={OFFICIAL_NEWS} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">
+            {t.schedule.officialNews}
+          </a>
+        </p>
+        <p className="mt-1 max-w-prose text-xs text-faint">
+          The feed request failed, so this is a network or upstream problem, not an empty calendar.
+        </p>
+      </>
     );
   } else {
     const all = eventStatuses(feed.events, now, visitorZone);
@@ -129,7 +136,12 @@ export function EventSchedule({ now, feed }: { now: Date; feed: FeedState }) {
         )}
 
         {upcoming.length === 0 ? (
-          <p className="mt-4 text-sm text-ink">{t.schedule.empty}</p>
+          <>
+            <p className="mt-4 text-sm text-ink">{t.schedule.empty}</p>
+            <p className="mt-1 max-w-prose text-xs text-faint">
+              The feed loaded successfully and currently lists no upcoming events in this window.
+            </p>
+          </>
         ) : (
           <ul className="mt-4 divide-y divide-rule border-y border-rule">
             {upcoming.map((s) => {
@@ -173,12 +185,27 @@ export function EventSchedule({ now, feed }: { now: Date; feed: FeedState }) {
   }
 
   return (
-    <section aria-labelledby="schedule-title">
-      <h2 id="schedule-title" className="semi-condensed text-lg font-bold text-ink">
-        {t.schedule.title}
-      </h2>
-      <p className="mt-1 max-w-prose text-sm text-dim">{t.schedule.intro}</p>
+    <section aria-labelledby={hideHeader ? undefined : 'schedule-title'}>
+      {!hideHeader && (
+        <>
+          <h2 id="schedule-title" className="semi-condensed text-lg font-bold text-ink">
+            {t.schedule.title}
+          </h2>
+          <p className="mt-1 max-w-prose text-sm text-dim">{t.schedule.intro}</p>
+        </>
+      )}
+      {feed.status === 'ready' && feed.stale && (
+        <p
+          role="status"
+          className="mt-3 max-w-prose rounded-md border border-rule bg-deck px-3 py-2 text-xs leading-relaxed text-gold"
+        >
+          Showing a cached copy of this schedule
+          {feed.refreshFailed ? ' — the latest refresh failed' : ' while a refresh is still running'}. Times may be out
+          of date.
+        </p>
+      )}
       {body}
+      <TransparencyNotice info={eventsTransparency(feed)} compact className="mt-4" />
       <p className="mt-3 max-w-prose text-xs text-faint">
         {t.schedule.weekly}{' '}
         {t.schedule.sourceNote}{' '}

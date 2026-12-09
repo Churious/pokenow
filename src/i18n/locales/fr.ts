@@ -3,7 +3,19 @@ import type { Messages } from '../types';
 export const fr: Messages = {
   languageName: 'Français',
   units: { d: 'j', h: 'h', m: 'min', s: 's', spaced: false, sep: ' ', km: 'km', min: 'min' },
-  nav: { home: 'Accueil PokeNow', language: 'Langue', utc: 'UTC' },
+  nav: {
+    home: 'Accueil PokeNow',
+    language: 'Langue',
+    utc: 'UTC',
+    hotspots: 'Spots',
+    events: 'Événements',
+    timeline: 'Chronologie',
+    communities: 'Communautés',
+    guides: 'Guides',
+    methodology: 'Méthodologie',
+    about: 'À propos',
+    contact: 'Contact',
+  },
   status: {
     goldenHour: 'Heure dorée',
     raidHour: 'Heure de Raids',
@@ -23,6 +35,9 @@ export const fr: Messages = {
     peakEndsIn: (d) => `Fin du créneau de pointe dans ${d}.`,
     allQuiet: (d) => `Tous les spots sont calmes. Celui-ci ouvre en premier, dans ${d}.`,
     dialLabel: 'Cadran de 24 heures montrant l’heure locale de chaque spot',
+    whyLabel: 'Pourquoi cette recommandation',
+    liveActivityLabel: 'Activité des joueurs en direct',
+    notAvailable: 'Non disponible',
   },
   list: {
     title: 'Tous les spots, du meilleur au moins bon',

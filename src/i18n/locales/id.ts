@@ -5,7 +5,19 @@ import type { Messages } from '../types';
 export const id: Messages = {
   languageName: 'Bahasa Indonesia',
   units: { d: 'hr', h: 'j', m: 'm', s: 'd', spaced: false, sep: ' ', km: 'km', min: 'mnt' },
-  nav: { home: 'Beranda PokeNow', language: 'Bahasa', utc: 'UTC' },
+  nav: {
+    home: 'Beranda PokeNow',
+    language: 'Bahasa',
+    utc: 'UTC',
+    hotspots: 'Tempat',
+    events: 'Event',
+    timeline: 'Linimasa',
+    communities: 'Komunitas',
+    guides: 'Panduan',
+    methodology: 'Metodologi',
+    about: 'Tentang',
+    contact: 'Kontak',
+  },
   status: {
     goldenHour: 'Jam emas',
     raidHour: 'Raid Hour',
@@ -25,6 +37,9 @@ export const id: Messages = {
     peakEndsIn: (d) => `Jam sibuk berakhir dalam ${d}.`,
     allQuiet: (d) => `Semua tempat sedang sepi. Tempat ini dimulai paling awal, dalam ${d}.`,
     dialLabel: 'Pelat jam 24 jam yang menunjukkan waktu lokal setiap tempat',
+    whyLabel: 'Alasan direkomendasikan',
+    liveActivityLabel: 'Aktivitas pemain langsung',
+    notAvailable: 'Tidak tersedia',
   },
   list: {
     title: 'Semua tempat, dari yang terbaik',

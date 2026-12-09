@@ -1,12 +1,15 @@
 import type { ReactNode } from 'react';
 import { ArrowLeft, ExternalLink } from 'lucide-react';
 import type { Hotspot, ScoredHotspot } from '../types';
+import type { FeedState } from '../hooks/useGoEvents';
+import type { SpotTagsMap, SpotVoteFn } from '../lib/tags';
 import { formatClock, getUtcOffsetLabel } from '../lib/time';
 import { formatCoords } from '../lib/geo';
-import { nextGoldenWindow, type EventTiming } from '../lib/events';
-import { homeHref, spotHref } from '../lib/routes';
+import { nextGoldenWindowAt, type EventTiming } from '../lib/events';
+import { homeHref, methodologyHref, spotHref } from '../lib/routes';
 import { RAID_HOUR_WEEKDAY, SPOTLIGHT_WEEKDAY } from '../lib/scoring';
 import { nextEventAt, type GoEvent } from '../lib/schedule';
+import { getHotspotContent } from '../data/hotspotContent';
 import { useI18n } from '../i18n';
 import { CONFIG } from '../config';
 import { campfireHref } from '../lib/platform';
@@ -17,8 +20,35 @@ import { ShareSpotButton } from './ShareSpotButton';
 import { StatusMark } from './StatusBadge';
 import { LazyMap } from './LazyMap';
 import { CommunityList } from './CommunityList';
+import { HotspotWindowBar } from './HotspotWindowBar';
+import { SpotTagBar } from './SpotTagBar';
+import { ReportLink } from './ReportDialog';
 
-/** Dedicated page for one hotspot: live clock, upcoming events, coordinates, map. */
+/** The visitor's IANA zone, with a safe fallback for locked-down browsers. */
+function visitorTimeZone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+  } catch {
+    return 'UTC';
+  }
+}
+
+/** A small titled bullet list, omitted entirely when the editorial profile has nothing to say. */
+function NoteList({ title, items }: { title: string; items?: readonly string[] }) {
+  if (!items || items.length === 0) return null;
+  return (
+    <section>
+      <h3 className="text-sm font-semibold text-ink">{title}</h3>
+      <ul className="mt-1.5 max-w-prose list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-dim">
+        {items.map((item) => (
+          <li key={item}>{item}</li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** Dedicated page for one hotspot: live clock, upcoming events, coordinates, map, place guide. */
 export function SpotPage({
   spot,
   ranked,
@@ -27,6 +57,10 @@ export function SpotPage({
   favorites,
   onToggleFavorite,
   events: feedEvents,
+  tags,
+  onVoteTag,
+  visitorZone,
+  feed,
 }: {
   spot: Hotspot;
   ranked: ScoredHotspot[];
@@ -37,23 +71,40 @@ export function SpotPage({
   onToggleFavorite: (id: string) => void;
   /** Event feed, when loaded: real Raid Hour / Spotlight Hour dates. */
   events: readonly GoEvent[] | null;
+  /** Anonymous community check-ins keyed by hotspot id. */
+  tags?: SpotTagsMap;
+  /** When passed, the page renders the community check-in block. */
+  onVoteTag?: SpotVoteFn;
+  /** Visitor zone for the “your time” conversion; defaults to the browser zone. */
+  visitorZone?: string;
+  /** Full feed state, used for method notes when the caller has it. */
+  feed?: FeedState;
 }) {
   const { t, dur, weekday } = useI18n();
   const scored = ranked.find((s) => s.hotspot.id === spot.id);
   if (!scored) return null;
   const { clock } = scored;
 
+  const editorial = getHotspotContent(spot.id);
+  const eventList = feed?.status === 'ready' ? feed.events : feedEvents;
+  const zone = visitorZone ?? visitorTimeZone();
+
   const events: { label: string; timing: EventTiming; gold: boolean }[] = [
-    { label: t.city.nextGolden, timing: nextGoldenWindow(clock, null), gold: false },
+    // DST-exact countdowns: the instants come from the IANA zone, not a wall-clock snapshot.
+    { label: t.city.nextGolden, timing: nextGoldenWindowAt(now, spot.timeZone, null), gold: false },
     // From the feed when it's loaded (skipped weeks, extra days); otherwise the weekly rule.
     {
       label: t.city.nextRaidHour,
-      timing: (feedEvents && nextEventAt(feedEvents, 'raid-hour', spot.timeZone, now)) || nextGoldenWindow(clock, RAID_HOUR_WEEKDAY),
+      timing:
+        (eventList && nextEventAt(eventList, 'raid-hour', spot.timeZone, now)) ||
+        nextGoldenWindowAt(now, spot.timeZone, RAID_HOUR_WEEKDAY),
       gold: true,
     },
     {
       label: t.city.nextSpotlight,
-      timing: (feedEvents && nextEventAt(feedEvents, 'spotlight', spot.timeZone, now)) || nextGoldenWindow(clock, SPOTLIGHT_WEEKDAY),
+      timing:
+        (eventList && nextEventAt(eventList, 'spotlight', spot.timeZone, now)) ||
+        nextGoldenWindowAt(now, spot.timeZone, SPOTLIGHT_WEEKDAY),
       gold: true,
     },
   ];
@@ -64,90 +115,208 @@ export function SpotPage({
   return (
     <article className="py-6 lg:grid lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-10 xl:grid-cols-[minmax(0,1fr)_28rem]">
       <div className="min-w-0">
-      <a href={homeHref} className="inline-flex h-10 items-center gap-1.5 text-sm text-dim hover:text-ink">
-        <ArrowLeft className="size-4" aria-hidden />
-        {t.city.back}
-      </a>
+        <a href={homeHref} className="inline-flex h-10 items-center gap-1.5 text-sm text-dim hover:text-ink">
+          <ArrowLeft className="size-4" aria-hidden />
+          {t.city.back}
+        </a>
 
-      <header className="mt-4">
-        <h1 className="condensed text-6xl leading-[0.9] font-black text-ink sm:text-7xl">{spot.city}</h1>
-        <p className="semi-condensed mt-2 text-xl font-medium text-dim">{spot.spot}</p>
-        <p className="mt-3 max-w-prose text-sm text-dim">{t.city.seoIntro(spot.city, spot.spot)}</p>
-      </header>
+        <header className="mt-4">
+          <h1 className="condensed text-6xl leading-[0.9] font-black text-ink sm:text-7xl">{spot.city}</h1>
+          <p className="semi-condensed mt-2 text-xl font-medium text-dim">{spot.spot}</p>
+          <p className="mt-3 max-w-prose text-sm text-dim">{t.city.seoIntro(spot.city, spot.spot)}</p>
+        </header>
 
-      <section className="mt-6 grid gap-6 md:grid-cols-2 lg:gap-10">
-        <div>
-          <p className="text-sm text-dim">{t.city.localTime}</p>
-          <div className="flex flex-wrap items-baseline gap-x-3">
-            <span className={`condensed text-6xl font-bold ${scored.tier === 'golden' ? 'text-gold' : 'text-ink'}`}>
-              {formatClock(clock)}
-            </span>
-            <span className="text-sm text-dim">
-              {weekday(now, spot.timeZone)}, {getUtcOffsetLabel(now, spot.timeZone)}
-            </span>
-          </div>
-          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-            <StatusMark scored={scored} />
-          </div>
-          {spot.note && <p className="mt-3 text-sm text-dim">{spot.note}</p>}
-
-          <div className="mt-5 flex flex-wrap items-center gap-3">
-            <code className="font-sans text-lg font-semibold text-ink select-all">{formatCoords(spot)}</code>
-            <CopyCoordsButton hotspot={spot} tone="primary" />
-            <ShareSpotButton hotspot={spot} clock={clock} now={now} />
-            <FavoriteButton
-              hotspotId={spot.id}
-              pinned={favorites.has(spot.id)}
-              onToggle={onToggleFavorite}
-              withLabel
-            />
-          </div>
-        </div>
-
-        <dl className="divide-y divide-rule border-y border-rule">
-          {events.map((e) => (
-            <div key={e.label} className="flex items-baseline justify-between gap-4 py-3">
-              <dt className="text-sm text-dim">{e.label}</dt>
-              <dd
-                className={`condensed text-2xl font-bold whitespace-nowrap ${
-                  e.timing.live ? 'text-gold' : e.gold ? 'text-ink' : 'text-ink'
-                }`}
-              >
-                {e.timing.live ? t.city.liveNow : t.city.inDuration(dur(e.timing.secondsUntil))}
-              </dd>
+        <section className="mt-6 grid gap-6 md:grid-cols-2 lg:gap-10">
+          <div>
+            <p className="text-sm text-dim">{t.city.localTime}</p>
+            <div className="flex flex-wrap items-baseline gap-x-3">
+              <span className={`condensed text-6xl font-bold ${scored.tier === 'golden' ? 'text-gold' : 'text-ink'}`}>
+                {formatClock(clock)}
+              </span>
+              <span className="text-sm text-dim">
+                {weekday(now, spot.timeZone)}, {getUtcOffsetLabel(now, spot.timeZone)}
+              </span>
             </div>
-          ))}
-        </dl>
-      </section>
+            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+              <StatusMark scored={scored} />
+            </div>
+            {spot.note && <p className="mt-3 text-sm text-dim">{spot.note}</p>}
 
-      {!sidebarAd && (
-        <AdBanner
-          slot={CONFIG.adsense.slots.inFeed}
-          variant="in-feed"
-          layoutKey={CONFIG.adsense.inFeedLayoutKey}
-          className="mt-8"
-        />
-      )}
+            <div className="mt-5 flex flex-wrap items-center gap-3">
+              <code className="font-sans text-lg font-semibold text-ink select-all">{formatCoords(spot)}</code>
+              <CopyCoordsButton hotspot={spot} tone="primary" />
+              <ShareSpotButton hotspot={spot} clock={clock} now={now} />
+              <FavoriteButton
+                hotspotId={spot.id}
+                pinned={favorites.has(spot.id)}
+                onToggle={onToggleFavorite}
+                withLabel
+              />
+            </div>
+          </div>
 
-      <section aria-labelledby="others-title" className="mt-10">
-        <h2 id="others-title" className="semi-condensed text-lg font-bold text-ink">
-          {t.city.otherSpots}
-        </h2>
-        <ul className="mt-3 divide-y divide-rule border-y border-rule">
-          {others.map((o) => (
-            <li key={o.hotspot.id} className="flex items-center justify-between gap-3 py-3">
-              <a href={spotHref(o.hotspot.id)} className="min-w-0 hover:underline hover:underline-offset-4">
-                <span className="condensed block truncate text-xl font-extrabold text-ink">{o.hotspot.city}</span>
-                <span className="block truncate text-sm text-dim">{o.hotspot.spot}</span>
-              </a>
-              <div className="shrink-0 text-right text-sm">
-                <StatusMark scored={o} />
-                <p className="condensed text-lg font-bold text-ink">{formatClock(o.clock)}</p>
+          <dl className="divide-y divide-rule border-y border-rule">
+            {events.map((e) => (
+              <div key={e.label} className="flex items-baseline justify-between gap-4 py-3">
+                <dt className="text-sm text-dim">{e.label}</dt>
+                <dd
+                  className={`condensed text-2xl font-bold whitespace-nowrap ${
+                    e.timing.live ? 'text-gold' : e.gold ? 'text-ink' : 'text-ink'
+                  }`}
+                >
+                  {e.timing.live ? t.city.liveNow : t.city.inDuration(dur(e.timing.secondsUntil))}
+                </dd>
               </div>
-            </li>
-          ))}
-        </ul>
-      </section>
+            ))}
+          </dl>
+        </section>
+
+        <section aria-labelledby="window-title" className="mt-8 border-t border-rule pt-5">
+          <h2 id="window-title" className="semi-condensed text-lg font-bold text-ink">
+            24-hour local window
+          </h2>
+          <div className="mt-3">
+            <HotspotWindowBar hotspot={spot} now={now} events={eventList} visitorZone={zone} />
+          </div>
+        </section>
+
+        {editorial && (
+          <section aria-labelledby="editorial-title" className="mt-10 border-t border-rule pt-6">
+            <h2 id="editorial-title" className="semi-condensed text-lg font-bold text-ink">
+              Place and play guide
+            </h2>
+            <p className="mt-3 max-w-prose text-sm leading-relaxed text-dim">{editorial.overview}</p>
+
+            {editorial.selectionReason && (
+              <p className="mt-3 max-w-prose text-sm leading-relaxed text-dim">
+                <span className="font-semibold text-ink">Why this spot: </span>
+                {editorial.selectionReason}
+              </p>
+            )}
+
+            <div className="mt-5 grid gap-5 sm:grid-cols-2">
+              <NoteList title="Getting there" items={editorial.transitNotes} />
+              <NoteList title="Access" items={editorial.accessNotes} />
+              <NoteList title="Playing here" items={editorial.localPlayNotes} />
+              <NoteList title="Events" items={editorial.eventNotes} />
+              <NoteList title="Community" items={editorial.communityNotes} />
+            </div>
+
+            {editorial.nearbyComparison && (
+              <p className="mt-5 max-w-prose text-sm leading-relaxed text-dim">
+                <span className="font-semibold text-ink">Compared with nearby spots: </span>
+                {editorial.nearbyComparison}
+              </p>
+            )}
+
+            {editorial.limitationsNote && (
+              <p className="mt-3 max-w-prose text-sm leading-relaxed text-faint">{editorial.limitationsNote}</p>
+            )}
+
+            {editorial.sources.length > 0 && (
+              <section aria-labelledby="editorial-sources-title" className="mt-5">
+                <h3 id="editorial-sources-title" className="text-sm font-semibold text-ink">
+                  Verified sources
+                </h3>
+                <ul className="mt-1.5 flex flex-wrap gap-x-5 gap-y-1.5 text-sm">
+                  {editorial.sources.map((source) => (
+                    <li key={source.url}>
+                      <a
+                        href={source.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-dim underline underline-offset-4 hover:text-ink"
+                      >
+                        {source.label}
+                        <ExternalLink className="size-3.5 shrink-0" aria-hidden />
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
+            <p className="mt-3 text-xs text-faint">
+              {editorial.lastVerified
+                ? `Last verified: ${editorial.lastVerified}`
+                : 'Editorial facts have not been dated yet.'}{' '}
+              · PokeNow does not publish Gym or PokéStop locations.
+            </p>
+          </section>
+        )}
+
+        {!sidebarAd && editorial?.indexable !== false && (
+          <AdBanner
+            slot={CONFIG.adsense.slots.inFeed}
+            variant="in-feed"
+            layoutKey={CONFIG.adsense.inFeedLayoutKey}
+            className="mt-8"
+          />
+        )}
+
+        <section aria-labelledby="activity-title" className="mt-10 border-t border-rule pt-6">
+          <h2 id="activity-title" className="semi-condensed text-lg font-bold text-ink">
+            Community activity check-ins
+          </h2>
+          <p className="mt-1 max-w-prose text-sm text-dim">
+            Anonymous visitor taps, shown as reported and never used in the ranking. Nothing here is live player
+            telemetry or maintainer-confirmed.
+          </p>
+          <div className="mt-3">
+            {onVoteTag ? (
+              <SpotTagBar
+                spotId={spot.id}
+                entries={tags?.[spot.id]}
+                onVote={onVoteTag}
+                showDetails
+                nowMs={now.getTime()}
+              />
+            ) : (
+              <p className="text-sm text-dim">Check-ins are available in the interactive app.</p>
+            )}
+          </div>
+          <p className="mt-3 text-sm text-dim">
+            Place information out of date?{' '}
+            <ReportLink kind="spot-error" className="font-medium text-ink underline underline-offset-4 hover:text-gold">
+              Report a hotspot problem
+            </ReportLink>{' '}
+            or open a{' '}
+            <a
+              href={`${CONFIG.githubUrl}/issues/new/choose`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-ink underline underline-offset-4 hover:text-gold"
+            >
+              GitHub issue
+            </a>
+            .
+          </p>
+          <p className="mt-2 text-xs text-faint">
+            <a href={methodologyHref} className="underline underline-offset-4 hover:text-ink">
+              How ranking and check-ins work
+            </a>
+          </p>
+        </section>
+
+        <section aria-labelledby="others-title" className="mt-10">
+          <h2 id="others-title" className="semi-condensed text-lg font-bold text-ink">
+            {t.city.otherSpots}
+          </h2>
+          <ul className="mt-3 divide-y divide-rule border-y border-rule">
+            {others.map((o) => (
+              <li key={o.hotspot.id} className="flex items-center justify-between gap-3 py-3">
+                <a href={spotHref(o.hotspot.id)} className="min-w-0 hover:underline hover:underline-offset-4">
+                  <span className="condensed block truncate text-xl font-extrabold text-ink">{o.hotspot.city}</span>
+                  <span className="block truncate text-sm text-dim">{o.hotspot.spot}</span>
+                </a>
+                <div className="shrink-0 text-right text-sm">
+                  <StatusMark scored={o} />
+                  <p className="condensed text-lg font-bold text-ink">{formatClock(o.clock)}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
         <div className="mt-10">
           <CommunityList hotspotId={spot.id} />
         </div>

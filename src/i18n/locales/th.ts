@@ -5,7 +5,19 @@ import type { Messages } from '../types';
 export const th: Messages = {
   languageName: 'ไทย',
   units: { d: 'วัน', h: 'ชม.', m: 'นาที', s: 'วินาที', spaced: true, sep: ' ', km: 'กม.', min: 'นาที' },
-  nav: { home: 'หน้าแรก PokeNow', language: 'ภาษา', utc: 'UTC' },
+  nav: {
+    home: 'หน้าแรก PokeNow',
+    language: 'ภาษา',
+    utc: 'UTC',
+    hotspots: 'จุด',
+    events: 'อีเวนต์',
+    timeline: 'ไทม์ไลน์',
+    communities: 'ชุมชน',
+    guides: 'คู่มือ',
+    methodology: 'วิธีการจัดอันดับ',
+    about: 'เกี่ยวกับ',
+    contact: 'ติดต่อ',
+  },
   status: {
     goldenHour: 'ช่วงเวลาทอง',
     raidHour: 'Raid Hour',
@@ -25,6 +37,9 @@ export const th: Messages = {
     peakEndsIn: (d) => `ช่วงพีกจะจบในอีก ${d}`,
     allQuiet: (d) => `ทุกจุดยังเงียบอยู่ จุดนี้จะเริ่มก่อน ในอีก ${d}`,
     dialLabel: 'หน้าปัด 24 ชั่วโมงแสดงเวลาท้องถิ่นของทุกจุด',
+    whyLabel: 'เหตุผลที่แนะนำ',
+    liveActivityLabel: 'กิจกรรมผู้เล่นแบบเรียลไทม์',
+    notAvailable: 'ไม่มีข้อมูล',
   },
   list: {
     title: 'ทุกจุด เรียงจากดีที่สุด',

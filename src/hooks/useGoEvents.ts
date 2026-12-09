@@ -23,10 +23,15 @@ function readCache(): Cached | null {
   }
 }
 
+/**
+ * `ready` means we have a usable list; `stale` says it is a cache and the latest
+ * refresh failed (or has not run yet). An HTTP 200 with `[]` is a valid, fresh
+ * answer ("the feed lists no events"), never a network error.
+ */
 export type FeedState =
   | { status: 'loading' }
-  | { status: 'ready'; events: GoEvent[]; fetchedAt: number }
-  | { status: 'error' };
+  | { status: 'ready'; events: GoEvent[]; fetchedAt: number; stale: boolean; refreshFailed?: boolean }
+  | { status: 'error'; errorMessage: string };
 
 /**
  * The community event feed (see lib/schedule.ts). Fetched in the visitor's
@@ -35,34 +40,52 @@ export type FeedState =
 export function useGoEvents(): FeedState {
   const [state, setState] = useState<FeedState>(() => {
     const c = readCache();
-    return c ? { status: 'ready', events: c.events, fetchedAt: c.at } : { status: 'loading' };
+    if (!c) return { status: 'loading' };
+    return { status: 'ready', events: c.events, fetchedAt: c.at, stale: Date.now() - c.at >= MAX_AGE_MS };
   });
 
   useEffect(() => {
     const cached = readCache();
-    if (cached && Date.now() - cached.at < MAX_AGE_MS) return;
+    const cachedIsFresh = cached !== null && Date.now() - cached.at < MAX_AGE_MS;
+    if (cachedIsFresh) return;
 
+    let cancelled = false;
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
     fetch(FEED_URL, { signal: ctrl.signal, cache: 'no-cache' })
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json() as Promise<unknown>;
+      })
       .then((raw: unknown) => {
+        if (!Array.isArray(raw)) throw new Error('unexpected feed format');
+        // parseFeed drops unknown event types; an empty array is still a valid answer.
         const events = parseFeed(raw);
-        if (events.length === 0) throw new Error('empty feed');
         const at = Date.now();
         try {
           localStorage.setItem(CACHE_KEY, JSON.stringify({ at, events } satisfies Cached));
         } catch {
           /* storage full or blocked: still show this visit */
         }
-        setState({ status: 'ready', events, fetchedAt: at });
+        if (!cancelled) setState({ status: 'ready', events, fetchedAt: at, stale: false });
       })
-      .catch(() => {
-        // Keep a stale copy if there is one; otherwise report the failure.
-        if (!cached) setState({ status: 'error' });
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        // Keep a stale copy if there is one, but say so: never present it as fresh.
+        if (cached) {
+          setState({ status: 'ready', events: cached.events, fetchedAt: cached.at, stale: true, refreshFailed: true });
+          return;
+        }
+        const message = ctrl.signal.aborted
+          ? 'request timed out'
+          : err instanceof Error
+            ? err.message
+            : 'unknown error';
+        setState({ status: 'error', errorMessage: message });
       })
       .finally(() => clearTimeout(timer));
     return () => {
+      cancelled = true;
       clearTimeout(timer);
       ctrl.abort();
     };
