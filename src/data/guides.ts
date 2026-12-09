@@ -153,7 +153,7 @@ export const GUIDES: readonly GuideArticle[] = [
         ],
         bullets: [
           'Europe: CET (UTC+1) to CEST (UTC+2), usually late March to late October.',
-          'North America: EST/EDT, CST/CDT, MST/MDT and PST/PDT switch on different dates in March and November.',
+          'North America: EST/EDT, CST/CDT, MST/MDT and PST/PDT switch in March and November.',
           'Australia: AEST (UTC+10) to AEDT (UTC+11), usually October to April.',
           'New Zealand: NZST (UTC+12) to NZDT (UTC+13), usually late September to early April.',
           'No DST in PokeNow’s list: Singapore, Taipei, Seoul, Tokyo, Dubai, Lima and Istanbul.',
