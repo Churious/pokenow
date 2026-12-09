@@ -321,4 +321,218 @@ export interface Messages {
     todayBadge: (kind: string) => string;
     liveNowBadge: (kind: string) => string;
   };
+
+  /** Recommendation rationale, tie-breaker explanations, and cooldown honesty copy. */
+  why: {
+    reasonLabel: string;
+    dataBasisLabel: string;
+    tieBreakerLabel: string;
+    howRankingWorks: string;
+    fallback: string;
+    goldenEstimate: string;
+    goldenEstimateLeft: (d: string) => string;
+    peakEstimate: string;
+    peakEstimateLeft: (d: string) => string;
+    upcomingEstimate: (d: string) => string;
+    eventNow: (name: string) => string;
+    eventLeft: (name: string, d: string) => string;
+    eventStarts: (name: string, d: string) => string;
+    scheduledEventFallback: string;
+    basisEventSchedule: string;
+    basisSchedulePlusEstimate: string;
+    basisLocalEstimateOnly: string;
+    tieAhead: (reason: string) => string;
+    tieReasons: {
+      scheduledEvent: string;
+      tier: string;
+      soonestWindow: string;
+      shorterWait: string;
+      closerDistance: string;
+      alphabeticalId: string;
+    };
+    cooldownIntegrityNote: string;
+    howHonesty: string;
+    howMethodologyLink: string;
+    howGuideLink: string;
+    footerExplore: string;
+    footerTrustLegal: string;
+    loading: string;
+  };
+
+  /** 24-hour local time-window visualization on each hotspot page. */
+  windowBar: {
+    title: string;
+    sectionTitle: string;
+    localSuffix: string;
+    peakEstimate: string;
+    eveningEstimate: string;
+    scheduledEvent: string;
+    now: string;
+    localToYours: (localRange: string, visitorRange: string) => string;
+    nextEvent: string;
+    isLiveNow: string;
+    liveTag: string;
+    modelNote: string;
+    noScheduledEvent: string;
+  };
+
+  /** Global raid & event timeline view (/timeline). */
+  timeline: {
+    title: string;
+    subtitle: string;
+    yourTime: string;
+    next: string;
+    now: string;
+    noUpcoming14d: string;
+    cachedNotice: string;
+    filterAria: string;
+    feedErrorTitle: string;
+    feedEmptyTitle: string;
+    weeklyFallbackNote: string;
+    wavesHeading: string;
+    waveLive: string;
+    waveNext: string;
+    waveEnded: string;
+    waveLater: string;
+    globalInstant: string;
+    overElsewhere: string;
+    liveInYourZone: (d: string) => string;
+    startsInYourZone: (d: string) => string;
+    footerNote: string;
+    summaryLine: (count: number, time: string) => string;
+  };
+
+  /** Reusable data transparency / methodology cards. */
+  transparency: {
+    title: string;
+    source: string;
+    lastFetched: string;
+    lastVerified: string;
+    method: string;
+    limitations: string;
+    status: {
+      live: string;
+      cached: string;
+      stale: string;
+      fallback: string;
+      unavailable: string;
+    };
+    staleBanner: string;
+    staleFailedSuffix: string;
+    staleRefreshingSuffix: string;
+    staleEndNote: string;
+    feedErrorDetail: string;
+    feedEmptyDetail: string;
+  };
+
+  /** Anonymous community activity check-ins (unverified). */
+  checkins: {
+    unverified: string;
+    fresh: string;
+    expired: string;
+    olderAgo: (minutes: number) => string;
+    reportCount: (count: number) => string;
+    heading: (minutes: number) => string;
+    intro: string;
+    empty: string;
+    lowSample: (count: number, min: number) => string;
+    footer: (minutes: number) => string;
+  };
+
+  /** Spot page editorial chrome & error reporting labels. */
+  spotGuide: {
+    title: string;
+    whySpot: string;
+    gettingThere: string;
+    access: string;
+    playingHere: string;
+    events: string;
+    community: string;
+    nearbyComparison: string;
+    verifiedSources: string;
+    lastVerified: (date: string) => string;
+    notDated: string;
+    noGymData: string;
+    checkinsTitle: string;
+    checkinsDesc: string;
+    outOfDate: string;
+    reportSpotProblem: string;
+    orOpen: string;
+    githubIssue: string;
+    howCheckinsWork: string;
+    englishContentNote: string;
+  };
+
+  /** Spot error reporting dialog labels. */
+  spotError: {
+    title: string;
+    spotLabel: string;
+    categoryLabel: string;
+    detailsLabel: string;
+    detailsPlaceholder: string;
+    sourceLabel: string;
+    sourcePlaceholder: string;
+    categories: {
+      coordinates: string;
+      access: string;
+      hours: string;
+      schedule: string;
+      other: string;
+    };
+  };
+
+  /** Standalone pages & cross-page links (Hotspots, Guides, Methodology, About, Contact, Communities, 404). */
+  pages: {
+    homeLink: string;
+    browseHotspots: string;
+    globalTimeline: string;
+    practicalGuides: string;
+    methodologyLimits: string;
+    timelineBanner: string;
+    openTimeline: string;
+    fullEventSchedule: string;
+    howScheduleCalculated: string;
+    communitiesStandalone: string;
+    communitiesPageIntro: string;
+    findingLocalTitle: string;
+    findingLocalBody: string;
+    readCommunitiesGuide: string;
+    readAllGuides: string;
+    fullMethodology: string;
+    contactReports: string;
+    hotspotsTitle: string;
+    hotspotsIntro: string;
+    searchPlaceholder: string;
+    noSpotsMatch: string;
+    limitedDocsBadge: string;
+    guidesTitle: string;
+    guidesIntro: string;
+    guideNotFound: string;
+    backToGuides: string;
+    minRead: (m: number) => string;
+    sourcesTitle: string;
+    relatedGuides: string;
+    methodologyTitle: string;
+    methodologyIntro: string;
+    dataMethodCardsTitle: string;
+    aboutTitle: string;
+    aboutIntro: string;
+    contactTitle: string;
+    contactIntro: string;
+    contactWhatTitle: string;
+    contactWhereTitle: string;
+    contactPlaceError: string;
+    contactPlaceErrorDesc: string;
+    contactReportPlace: string;
+    contactTranslation: string;
+    contactTranslationDesc: string;
+    contactReportTranslation: string;
+    contactCommunity: string;
+    contactCommunityDesc: string;
+    contactSuggestCommunity: string;
+    contactOther: string;
+    contactOtherDesc: string;
+    notFoundTitle: string;
+    notFoundBody: (path: string) => string;
+  };
 }
