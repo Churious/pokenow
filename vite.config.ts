@@ -3,7 +3,7 @@ import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
-import { sitePages } from './scripts/site-pages';
+import { sitePages } from './scripts/site-pages.ts';
 
 const CLIENT_RE = /^ca-pub-\d{10,20}$/;
 

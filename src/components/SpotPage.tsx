@@ -277,7 +277,7 @@ export function SpotPage({
           </div>
           <p className="mt-3 text-sm text-dim">
             Place information out of date?{' '}
-            <ReportLink kind="hotspot" className="font-medium text-ink underline underline-offset-4 hover:text-gold">
+            <ReportLink kind="spot-error" className="font-medium text-ink underline underline-offset-4 hover:text-gold">
               Report a hotspot problem
             </ReportLink>{' '}
             or open a{' '}

@@ -664,8 +664,8 @@ export function ContactPage() {
               <p className="font-semibold text-ink">Place or coordinate error</p>
               <p className="text-dim">Report an outdated hotspot, access problem or wrong pin.</p>
             </div>
-            <ReportLink kind="hotspot" className={`${linkClass} shrink-0`}>
-              Report a hotspot
+            <ReportLink kind="spot-error" className={`${linkClass} shrink-0`}>
+              Report a place error
             </ReportLink>
           </li>
           <li className="flex flex-col gap-1 py-3 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
