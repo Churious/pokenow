@@ -3,7 +3,19 @@ import type { Messages } from '../types';
 export const en: Messages = {
   languageName: 'English',
   units: { d: 'd', h: 'h', m: 'm', s: 's', spaced: false, sep: ' ', km: 'km', min: 'min' },
-  nav: { home: 'PokeNow home', language: 'Language', utc: 'UTC' },
+  nav: {
+    home: 'PokeNow home',
+    language: 'Language',
+    utc: 'UTC',
+    hotspots: 'Hotspots',
+    events: 'Events',
+    timeline: 'Timeline',
+    communities: 'Communities',
+    guides: 'Guides',
+    methodology: 'Methodology',
+    about: 'About',
+    contact: 'Contact',
+  },
   status: {
     goldenHour: 'Golden hour',
     raidHour: 'Raid Hour',
@@ -23,6 +35,9 @@ export const en: Messages = {
     peakEndsIn: (d) => `Peak window ends in ${d}.`,
     allQuiet: (d) => `Every spot is quiet. This one opens first, in ${d}.`,
     dialLabel: '24-hour dial showing the local time of every hotspot',
+    whyLabel: 'Why recommended',
+    liveActivityLabel: 'Live player activity',
+    notAvailable: 'Not available',
   },
   list: {
     title: 'Every hotspot, best first',

@@ -3,7 +3,19 @@ import type { Messages } from '../types';
 export const ptBR: Messages = {
   languageName: 'Português (Brasil)',
   units: { d: 'd', h: 'h', m: 'min', s: 's', spaced: false, sep: ' ', km: 'km', min: 'min' },
-  nav: { home: 'Início do PokeNow', language: 'Idioma', utc: 'UTC' },
+  nav: {
+    home: 'Início do PokeNow',
+    language: 'Idioma',
+    utc: 'UTC',
+    hotspots: 'Pontos',
+    events: 'Eventos',
+    timeline: 'Linha do tempo',
+    communities: 'Comunidades',
+    guides: 'Guias',
+    methodology: 'Metodologia',
+    about: 'Sobre',
+    contact: 'Contato',
+  },
   status: {
     goldenHour: 'Hora de ouro',
     raidHour: 'Hora da Reide',
@@ -23,6 +35,9 @@ export const ptBR: Messages = {
     peakEndsIn: (d) => `O horário de pico termina em ${d}.`,
     allQuiet: (d) => `Todos os pontos estão tranquilos. Este abre primeiro, em ${d}.`,
     dialLabel: 'Mostrador de 24 horas com o horário local de cada ponto',
+    whyLabel: 'Por que recomendamos',
+    liveActivityLabel: 'Atividade de jogadores ao vivo',
+    notAvailable: 'Não disponível',
   },
   list: {
     title: 'Todos os pontos, do melhor para o pior',

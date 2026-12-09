@@ -5,7 +5,19 @@ import type { Messages } from '../types';
 export const tr: Messages = {
   languageName: 'Türkçe',
   units: { d: 'g', h: 'sa', m: 'dk', s: 'sn', spaced: true, sep: ' ', km: 'km', min: 'dk' },
-  nav: { home: 'PokeNow ana sayfa', language: 'Dil', utc: 'UTC' },
+  nav: {
+    home: 'PokeNow ana sayfa',
+    language: 'Dil',
+    utc: 'UTC',
+    hotspots: 'Noktalar',
+    events: 'Etkinlikler',
+    timeline: 'Zaman çizelgesi',
+    communities: 'Topluluklar',
+    guides: 'Rehberler',
+    methodology: 'Yöntem',
+    about: 'Hakkında',
+    contact: 'İletişim',
+  },
   status: {
     goldenHour: 'Altın saat',
     raidHour: 'Raid Hour',
@@ -25,6 +37,9 @@ export const tr: Messages = {
     peakEndsIn: (d) => `Yoğun saatler ${d} sonra bitiyor.`,
     allQuiet: (d) => `Tüm noktalar sakin. İlk açılacak yer burası, ${d} sonra.`,
     dialLabel: 'Her noktanın yerel saatini gösteren 24 saatlik kadran',
+    whyLabel: 'Neden öneriliyor',
+    liveActivityLabel: 'Canlı oyuncu etkinliği',
+    notAvailable: 'Mevcut değil',
   },
   list: {
     title: 'Tüm noktalar, en iyiden başlayarak',

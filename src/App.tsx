@@ -117,13 +117,14 @@ function pageTitleFor(route: PageRoute, fallbackHome: string): string {
   }
 }
 
+/** Routes only: labels come from `t.nav` so the header follows the chosen language. */
 const HEADER_NAV = [
-  { key: 'hotspots', label: 'Hotspots', href: hotspotsHref },
-  { key: 'events', label: 'Events', href: eventsHref },
-  { key: 'timeline', label: 'Timeline', href: timelineHref },
-  { key: 'guides', label: 'Guides', href: guidesHref },
-  { key: 'methodology', label: 'Methodology', href: methodologyHref },
-  { key: 'about', label: 'About', href: aboutHref },
+  { key: 'hotspots', href: hotspotsHref },
+  { key: 'events', href: eventsHref },
+  { key: 'timeline', href: timelineHref },
+  { key: 'guides', href: guidesHref },
+  { key: 'methodology', href: methodologyHref },
+  { key: 'about', href: aboutHref },
 ] as const;
 
 export default function App() {
@@ -236,7 +237,7 @@ export default function App() {
                             : 'text-dim hover:text-ink'
                         }
                       >
-                        {item.label}
+                        {t.nav[item.key]}
                       </a>
                     </li>
                   );

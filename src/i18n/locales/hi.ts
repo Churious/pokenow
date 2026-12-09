@@ -5,7 +5,19 @@ import type { Messages } from '../types';
 export const hi: Messages = {
   languageName: 'हिन्दी',
   units: { d: 'दिन', h: 'घं', m: 'मि', s: 'से', spaced: true, sep: ' ', km: 'किमी', min: 'मिनट' },
-  nav: { home: 'PokeNow होम', language: 'भाषा', utc: 'UTC' },
+  nav: {
+    home: 'PokeNow होम',
+    language: 'भाषा',
+    utc: 'UTC',
+    hotspots: 'जगहें',
+    events: 'इवेंट',
+    timeline: 'टाइमलाइन',
+    communities: 'समुदाय',
+    guides: 'गाइड',
+    methodology: 'कार्यप्रणाली',
+    about: 'परिचय',
+    contact: 'संपर्क',
+  },
   status: {
     goldenHour: 'गोल्डन आवर',
     raidHour: 'Raid Hour',
@@ -25,6 +37,9 @@ export const hi: Messages = {
     peakEndsIn: (d) => `पीक समय ${d} में खत्म होगा।`,
     allQuiet: (d) => `सभी जगहें शांत हैं। यह जगह सबसे पहले, ${d} में शुरू होगी।`,
     dialLabel: 'हर जगह का स्थानीय समय दिखाने वाला 24 घंटे का डायल',
+    whyLabel: 'सुझाव का कारण',
+    liveActivityLabel: 'लाइव खिलाड़ी गतिविधि',
+    notAvailable: 'उपलब्ध नहीं',
   },
   list: {
     title: 'सभी जगहें, सबसे अच्छी पहले',
