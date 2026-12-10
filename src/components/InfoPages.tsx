@@ -380,9 +380,9 @@ export function MethodologyPage({ feedStatus }: { feedStatus?: FeedState }) {
         <div className="mt-2 space-y-3">
           <p className={prose}>
             {rich(m.tiersP1, {
-              golden: <span className="font-semibold text-gold">{t.status.golden}</span>,
+              golden: <span className="font-semibold text-gold">{t.status.goldenHour}</span>,
               peak: <span className="font-semibold text-peak">{t.status.peak}</span>,
-              upcoming: <span className="font-semibold text-ink">{t.status.upcoming}</span>,
+              upcoming: <span className="font-semibold text-ink">{t.status.quiet}</span>,
             })}
           </p>
           <p className={prose}>{m.tiersP2}</p>
