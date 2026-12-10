@@ -372,6 +372,57 @@ export const ptBR: Messages = {
       'A requisição do feed falhou, então é um problema de rede ou da fonte, não uma agenda vazia.',
     feedEmptyDetail:
       'O feed carregou com sucesso e no momento não lista eventos futuros neste período.',
+    cards: {
+      ranking: {
+        sourceFeed:
+          'Motor de ranking do PokeNow (fusos horários IANA locais + feed de eventos da comunidade)',
+        sourceFallback:
+          'Motor de ranking do PokeNow (fusos horários IANA locais + regra semanal de eventos)',
+        methodology:
+          'Cada ponto é classificado pelo próprio fuso horário IANA: 11:00–20:00 local é a janela de pico e 18:00–19:00 é a hora de ouro. Quando o feed da comunidade confirma uma Hora da Reide, uma Hora do Holofote, um Dia de Reides ou um Dia da Comunidade para uma data local, essa janela real de início e fim substitui a estimativa. Os empates são decididos por nível de chegada, relevância de evento agendado, menor espera de cooldown, distância desde a última ação e, por fim, o id estável do ponto.',
+        limitations:
+          'O PokeNow não mede o número de jogadores ao vivo nem a atividade dos servidores, então cada recomendação é uma estimativa de planejamento a partir de horários e da agenda da comunidade. Um evento confirmado pelo feed é um fato de agenda, não prova de que há jogadores no local agora. Os eventos do jogo podem ser alterados ou cancelados pela operadora.',
+        feedEmptyPrefix:
+          'O feed de eventos carregou, mas não lista nenhuma Hora da Reide nem Hora do Holofote para os próximos dias, então todos os rótulos de hora de ouro são estimativas por horário local.',
+        feedFallbackPrefix:
+          'O feed de eventos está indisponível, então a Hora da Reide e a Hora do Holofote seguem a regra semanal regular e podem estar erradas em semanas com evento adiado ou pulado.',
+      },
+      events: {
+        source:
+          'Feed de eventos da comunidade ScrapedDuck (espelho não oficial da agenda do Leek Duck)',
+        methodology:
+          'Os horários são lidos do feed JSON da comunidade ScrapedDuck. Horários locais (sem Z) acontecem nesse horário em cada fuso, um após o outro; horários UTC (com Z) são um único instante global. As contagens regressivas usam o deslocamento UTC real de cada fuso, incluindo as mudanças de horário de verão.',
+        limitations:
+          'Dados não oficiais da comunidade, não uma API oficial. Nomes e horários de eventos podem mudar após a publicação; eventos em horário local começam primeiro no leste e terminam por último no oeste. O feed fica em cache no navegador por 30 minutos e pode estar desatualizado ou indisponível.',
+        refreshFailed: 'A última atualização falhou.',
+        loadedCount: (count) =>
+          `A última carga bem-sucedida retornou ${count} evento${count === 1 ? '' : 's'}.`,
+        staleFailed:
+          'Uma cópia em cache é exibida porque a última atualização falhou.',
+        stalePending:
+          'Uma cópia em cache é exibida enquanto uma atualização está pendente.',
+      },
+      cooldown: {
+        source:
+          'Tabela de cooldown por distância compilada pela comunidade (não oficial)',
+        methodology:
+          'Os tempos de espera vêm de uma tabela da comunidade amplamente divulgada, arredondados em faixas de 10 minutos com limite de duas horas. O planejador soma a espera ao horário e reavalia o ponto na chegada.',
+        limitations:
+          'A operadora do jogo nunca publicou uma tabela de cooldown e não endossa esses números. As fontes da comunidade divergem em vários minutos nas distâncias intermediárias. Trate-os como dicas prudentes de planejamento, nunca como garantia de segurança da conta ou de tempo de deslocamento real.',
+      },
+      communityReports: {
+        sourceWorker:
+          'Formulário de relatos do PokeNow (um Cloudflare Worker abre uma issue no GitHub)',
+        sourceGithub:
+          'Formulários de issue do GitHub (nenhum formulário de relato no site configurado)',
+        methodologyWorker:
+          'Os envios dos visitantes têm limite de frequência, passam por um desafio Turnstile, são delimitados como texto simples e abertos como issue no GitHub para um mantenedor revisar.',
+        methodologyGithub:
+          'Os visitantes enviam correções pelos formulários de issue do repositório; um mantenedor revisa cada issue antes de qualquer alteração.',
+        limitations:
+          'Relatos e cadastros da comunidade são revisados, não verificados automaticamente, e podem estar incompletos ou desatualizados. Os links da comunidade não são operados pelo PokeNow. Anúncios oficiais em pokemongo.com/news sempre têm prioridade sobre este site.',
+      },
+    },
   },
   checkins: {
     unverified: 'não verificado',
@@ -490,6 +541,61 @@ export const ptBR: Messages = {
     contactOther: 'Qualquer outra coisa',
     contactOtherDesc:
       'Problemas na agenda, dúvidas sobre a metodologia ou comentários gerais.',
+    contactBullets: [
+      'Coordenadas de ponto erradas, desatualizadas ou que apontam para um lugar onde o público não pode entrar.',
+      'Mudanças de acesso, transporte público ou horário de funcionamento em um guia de lugar.',
+      'Problemas na agenda de eventos: uma Hora da Reide, uma Hora do Holofote ou uma janela de evento ausente, movida ou cancelada.',
+      'Problemas de tradução em qualquer página ou rótulo.',
+      'Uma comunidade de reides pública que deveria ser adicionada ao diretório ou removida dele.',
+    ],
+    contactPublicNotice:
+      'Os relatos são públicos. Não inclua credenciais da conta, dados pessoais nem informações privadas de outras pessoas. O PokeNow não pode ajudar com banimentos de conta, itens perdidos ou pedidos de suporte no jogo; para isso, use os canais oficiais de suporte do jogo.',
+    methodologyBody: {
+      tiersHeading: '1. Níveis do ranking',
+      tiersP1:
+        'Cada ponto é classificado pelo próprio fuso horário IANA. {golden} vai das 18:00 às 19:00 local, a hora que costuma receber a Hora da Reide e a Hora do Holofote. {peak} vai das 11:00 às 20:00 local fora dessa hora. Todo o resto é {upcoming}.',
+      tiersP2:
+        'Um evento agendado confirmado pelo feed — Hora da Reide, Hora do Holofote, Dia de Reides ou Dia da Comunidade — substitui a estimativa genérica para aquela data local, e os horários reais de início e fim são usados. Uma janela simples de 18:00–19:00 sem evento agendado é rotulada como estimativa, nunca como Hora da Reide.',
+      feedHeading: '2. Feed de eventos e alternativa semanal',
+      feedP1:
+        'Os dados de eventos vêm do ScrapedDuck, um espelho JSON aberto da agenda da comunidade Leek Duck. Ele é não oficial e fica em cache no navegador por 30 minutos. Horários locais (sem Z no final) acontecem nesse horário em cada fuso, um após o outro; horários UTC (com Z) são um único instante global.',
+      feedP2:
+        'Se o feed carregou e não lista nenhum evento por hora em uma data, o PokeNow não inventa um. Se o feed estiver indisponível, ele recorre à regra semanal regular: Hora da Reide na quarta-feira e Hora do Holofote na quinta-feira, 18:00–19:00 local. Essa alternativa pode estar errada em uma semana adiada ou cancelada, e a interface avisa isso.',
+      tiesHeading: '3. Ordem de desempate',
+      tiesIntro:
+        'Os empates são resolvidos nesta ordem fixa, do critério mais importante para o menos importante. A última regra é arbitrária de propósito: ela garante uma saída estável para entradas idênticas.',
+      limitsHeading: '4. O que o PokeNow não mede',
+      limitsP1:
+        'O PokeNow não mede o número de jogadores ao vivo, o tamanho das salas de reide, a atividade de spawn nem a localização de Ginásios e PokéParadas. Ele não tem acesso aos servidores do jogo. Cada “melhor ponto” é uma sugestão de planejamento baseada no horário local, na agenda da comunidade e, se você configurar, no seu estado de cooldown.',
+      limitsP2:
+        'Um evento confirmado pelo feed é um fato de agenda, não prova de que há jogadores lá agora. Se um ponto estiver tranquilo quando você chegar, confira o Campfire e os anúncios oficiais.',
+      cooldownHeading: '5. Limites da referência de cooldown',
+      cooldownP1:
+        'A tabela de cooldown por distância é uma compilação não oficial da comunidade. A operadora do jogo nunca publicou uma, as fontes divergem em vários minutos nas distâncias intermediárias e ela não corresponde ao tempo de deslocamento real. Não é garantia de segurança da conta nem de conformidade com os Termos de Serviço. Jogue de forma legítima — no local quando puder, com Passes de Reide Remota oficiais ou o Campfire — e siga os Termos de Serviço do Pokémon GO.',
+      correctionsHeading: '6. Correções',
+      correctionsP1:
+        'Encontrou um lugar desatualizado, um erro de fuso horário ou um problema na agenda? Use a {contact} ou abra uma issue em {issues}. Os relatos são revisados por um mantenedor; nada é alterado automaticamente.',
+      contactPageLink: 'página de contato',
+      githubIssuesLink: 'GitHub Issues',
+    },
+    aboutBody: {
+      independentHeading: 'Independente e não oficial',
+      independentP1:
+        'O PokeNow é um projeto feito por fãs. Não é afiliado, endossado nem operado pela Scopely, Nintendo, The Pokémon Company ou Niantic. Pokémon GO e todos os nomes relacionados são marcas de seus respectivos proprietários. O site não oferece nem endossa ferramentas de alteração de localização, clientes modificados, venda de contas ou qualquer outra prática que viole os Termos de Serviço do jogo.',
+      licenseHeading: 'Código disponível, não open source',
+      licenseP1:
+        'O código-fonte é publicado sob a licença PolyForm Noncommercial 1.0.0. Isso o torna “source-available”: você pode lê-lo e usá-lo para fins não comerciais nos termos da licença, mas não é uma licença de código aberto. O {license} do repositório é o texto que vale. Pull requests externos não são aceitos; o feedback chega como issues.',
+      licenseFileLink: 'arquivo LICENSE',
+      dataHeading: 'O que são os dados',
+      dataP1:
+        'Os pontos são lugares e marcos públicos sugeridos pela comunidade e revisados por um mantenedor. São pontos de referência, não afirmações sobre densidade de Ginásios, taxas de spawn ou movimento de pessoas. A agenda de eventos vem de um espelho não oficial da comunidade; anúncios oficiais sempre têm prioridade.',
+      dataP2:
+        'Nada é enviado a um servidor do PokeNow. Favoritos, o idioma selecionado, a origem do cooldown e o feed de eventos em cache ficam no localStorage do seu navegador. Veja a {privacy}.',
+      privacyPolicyLink: 'política de privacidade',
+      feedbackHeading: 'Feedback e correções',
+      feedbackP1:
+        'Correções e sugestões passam pela {contact} ou pelo rastreador público de issues em {issues}. Um mantenedor revisa cada relato antes de qualquer alteração.',
+    },
     notFoundTitle: 'Esta página não foi encontrada',
     notFoundBody: (path) =>
       `O PokeNow não encontrou nada em ${path}. O endereço pode estar errado ou a página pode ter mudado de lugar. Nada foi redirecionado.`,

@@ -369,6 +369,57 @@ export const fr: Messages = {
       'La requête du flux a échoué : il s’agit d’un problème de réseau ou de source, pas d’un calendrier vide.',
     feedEmptyDetail:
       'Le flux s’est chargé correctement et ne liste actuellement aucun événement à venir sur cette période.',
+    cards: {
+      ranking: {
+        sourceFeed:
+          'Moteur de classement PokeNow (fuseaux horaires IANA locaux + flux d’événements communautaire)',
+        sourceFallback:
+          'Moteur de classement PokeNow (fuseaux horaires IANA locaux + règle hebdomadaire des événements)',
+        methodology:
+          'Chaque spot est classé selon son propre fuseau horaire IANA : 11:00–20:00 sur place correspond au créneau de pointe et 18:00–19:00 à l’heure dorée. Lorsque le flux communautaire confirme une Heure de Raids, une Heure Vedette, une Journée de Raids ou une Journée Communauté pour une date locale, cette fenêtre réelle de début et de fin remplace l’estimation. Les égalités sont départagées par le palier d’arrivée, la pertinence d’un événement programmé, un temps de recharge plus court, la distance depuis la dernière action, puis enfin l’identifiant stable du spot.',
+        limitations:
+          'PokeNow ne mesure ni le nombre de joueurs en direct ni l’activité des serveurs : chaque recommandation est donc une estimation de planification fondée sur les horaires et le calendrier communautaire. Un événement confirmé par le flux est un fait de calendrier, pas la preuve que des joueurs sont sur place à cet instant. Les événements du jeu peuvent être modifiés ou annulés par l’opérateur.',
+        feedEmptyPrefix:
+          'Le flux d’événements s’est chargé mais ne liste aucune Heure de Raids ni Heure Vedette pour les prochains jours : toutes les étiquettes d’heure dorée sont donc des estimations fondées sur l’heure locale.',
+        feedFallbackPrefix:
+          'Le flux d’événements est indisponible : l’Heure de Raids et l’Heure Vedette suivent la règle hebdomadaire habituelle et peuvent être fausses les semaines où un événement est décalé ou annulé.',
+      },
+      events: {
+        source:
+          'Flux d’événements communautaire ScrapedDuck (miroir non officiel du calendrier Leek Duck)',
+        methodology:
+          'Les horaires proviennent du flux JSON communautaire ScrapedDuck. Les heures locales (sans Z) se déroulent à cette heure dans chaque fuseau horaire, l’un après l’autre ; les heures UTC (avec Z) correspondent à un seul instant mondial. Les comptes à rebours utilisent le décalage UTC réel de chaque fuseau, changements d’heure compris.',
+        limitations:
+          'Données communautaires non officielles, pas une API officielle. Les noms et horaires des événements peuvent changer après publication ; les événements en heure locale commencent d’abord à l’est et se terminent en dernier à l’ouest. Le flux est mis en cache 30 minutes dans le navigateur et peut être périmé ou indisponible.',
+        refreshFailed: 'La dernière actualisation a échoué.',
+        loadedCount: (count) =>
+          `Le dernier chargement réussi a renvoyé ${count} ${count === 1 ? 'événement' : 'événements'}.`,
+        staleFailed:
+          'Une copie en cache est affichée parce que la dernière actualisation a échoué.',
+        stalePending:
+          'Une copie en cache est affichée pendant qu’une actualisation est en attente.',
+      },
+      cooldown: {
+        source:
+          'Table des temps de recharge selon la distance, compilée par la communauté (non officielle)',
+        methodology:
+          'Les temps d’attente proviennent d’un tableau communautaire très diffusé, arrondis par tranches de 10 minutes avec un plafond de deux heures. Le planificateur ajoute l’attente à l’heure actuelle et reclasse le spot à l’arrivée.',
+        limitations:
+          'L’éditeur du jeu n’a jamais publié de table des temps de recharge et ne cautionne pas ces chiffres. Les sources communautaires divergent de plusieurs minutes sur les distances intermédiaires. À traiter comme des repères de planification prudents, jamais comme une garantie de sécurité du compte ou de temps de trajet réel.',
+      },
+      communityReports: {
+        sourceWorker:
+          'Formulaire de signalement PokeNow (un Cloudflare Worker ouvre une issue GitHub)',
+        sourceGithub:
+          'Formulaires d’issue GitHub (aucun formulaire de signalement intégré au site n’est configuré)',
+        methodologyWorker:
+          'Les soumissions des visiteurs sont limitées en débit, vérifiées par un défi Turnstile, encadrées en texte brut et transformées en issue GitHub pour qu’un mainteneur les examine.',
+        methodologyGithub:
+          'Les visiteurs envoient leurs corrections via les formulaires d’issue du dépôt ; un mainteneur examine chaque issue avant toute modification.',
+        limitations:
+          'Les signalements et les références de communautés sont examinés, pas vérifiés automatiquement, et peuvent être incomplets ou obsolètes. Les liens communautaires ne sont pas gérés par PokeNow. Les annonces officielles sur pokemongo.com/news prévalent toujours sur ce site.',
+      },
+    },
   },
   checkins: {
     unverified: 'non vérifié',
@@ -484,6 +535,61 @@ export const fr: Messages = {
     contactOther: 'Tout le reste',
     contactOtherDesc:
       'Problèmes de calendrier, questions de méthodologie ou retours généraux.',
+    contactBullets: [
+      'Des coordonnées de spot fausses, obsolètes ou pointant vers un lieu où le public ne peut pas entrer.',
+      'Des changements d’accès, de transports ou d’horaires d’ouverture sur un guide de lieu.',
+      'Des problèmes de calendrier : une Heure de Raids, une Heure Vedette ou une fenêtre d’événement manquante, déplacée ou annulée.',
+      'Des problèmes de traduction sur une page ou un libellé.',
+      'Une communauté de raids publique qui devrait être ajoutée au répertoire ou en être retirée.',
+    ],
+    contactPublicNotice:
+      'Les signalements sont publics. N’incluez ni identifiants de compte, ni données personnelles, ni informations privées concernant d’autres personnes. PokeNow ne peut pas aider pour les bannissements de compte, les objets perdus ou les demandes d’assistance en jeu ; adressez-vous aux canaux de support officiels du jeu.',
+    methodologyBody: {
+      tiersHeading: '1. Paliers de classement',
+      tiersP1:
+        'Chaque spot est classé selon son propre fuseau horaire IANA. {golden} correspond à 18:00–19:00 sur place, l’heure qui accueille généralement l’Heure de Raids et l’Heure Vedette. {peak} correspond à 11:00–20:00 sur place en dehors de cette heure. Tout le reste est {upcoming}.',
+      tiersP2:
+        'Un événement programmé confirmé par le flux — Heure de Raids, Heure Vedette, Journée de Raids ou Journée Communauté — remplace l’estimation générique pour cette date locale, et ses heures réelles de début et de fin sont utilisées. Une simple fenêtre 18:00–19:00 sans événement programmé est étiquetée comme estimation, jamais comme Heure de Raids.',
+      feedHeading: '2. Flux d’événements et repli hebdomadaire',
+      feedP1:
+        'Les données d’événements viennent de ScrapedDuck, un miroir JSON ouvert du calendrier communautaire Leek Duck. Elles sont non officielles et mises en cache 30 minutes dans le navigateur. Les heures locales (sans Z final) se déroulent à cette heure dans chaque fuseau, l’un après l’autre ; les heures UTC (avec Z) correspondent à un seul instant mondial.',
+      feedP2:
+        'Si le flux s’est chargé et ne liste aucun événement horaire à une date, PokeNow n’en invente pas. Si le flux est indisponible, il revient à la règle hebdomadaire habituelle : Heure de Raids le mercredi et Heure Vedette le jeudi, 18:00–19:00 sur place. Ce repli peut être faux lors d’une semaine décalée ou annulée, et l’interface le signale.',
+      tiesHeading: '3. Ordre de départage des égalités',
+      tiesIntro:
+        'Les égalités sont résolues dans cet ordre fixe, du plus important au moins important. La dernière règle est volontairement arbitraire : elle garantit une sortie stable pour des entrées identiques.',
+      limitsHeading: '4. Ce que PokeNow ne mesure pas',
+      limitsP1:
+        'PokeNow ne mesure ni le nombre de joueurs en direct, ni la taille des salons de raid, ni l’activité d’apparition, ni l’emplacement des Arènes et des PokéStops. Il n’a aucun accès aux serveurs du jeu. Chaque « meilleur spot » est une suggestion de planification fondée sur l’heure locale, le calendrier communautaire et, si vous l’avez renseigné, votre état de temps de recharge.',
+      limitsP2:
+        'Un événement confirmé par le flux est un fait de calendrier, pas la preuve que des joueurs sont là maintenant. Si un spot est calme à votre arrivée, consultez Campfire et les annonces officielles.',
+      cooldownHeading: '5. Limites de la table des temps de recharge',
+      cooldownP1:
+        'La table des temps de recharge selon la distance est une compilation communautaire non officielle. L’éditeur du jeu n’en a jamais publié, les sources divergent de plusieurs minutes sur les distances intermédiaires et elle ne correspond pas à un temps de trajet réel. Elle ne garantit ni la sécurité du compte ni le respect des Conditions d’utilisation. Jouez légitimement — sur place quand vous le pouvez, avec des Passes de Raid à distance officiels ou Campfire — et respectez les Conditions d’utilisation de Pokémon GO.',
+      correctionsHeading: '6. Corrections',
+      correctionsP1:
+        'Vous avez repéré un lieu obsolète, une erreur de fuseau horaire ou un problème de calendrier ? Utilisez la {contact} ou ouvrez une issue sur {issues}. Les signalements sont examinés par un mainteneur ; rien n’est modifié automatiquement.',
+      contactPageLink: 'page de contact',
+      githubIssuesLink: 'GitHub Issues',
+    },
+    aboutBody: {
+      independentHeading: 'Indépendant et non officiel',
+      independentP1:
+        'PokeNow est un projet de fan. Il n’est ni affilié à Scopely, Nintendo, The Pokémon Company ou Niantic, ni approuvé ni exploité par eux. Pokémon GO et tous les noms associés sont des marques de leurs propriétaires respectifs. Le site ne fournit ni ne cautionne d’outils de modification de position, de clients modifiés, de vente de comptes ou toute autre pratique contraire aux Conditions d’utilisation du jeu.',
+      licenseHeading: 'Source disponible, pas open source',
+      licenseP1:
+        'Le code source est publié sous licence PolyForm Noncommercial 1.0.0. Il est donc « source-available » : vous pouvez le lire et l’utiliser à des fins non commerciales selon les termes de la licence, mais ce n’est pas une licence open source. Le {license} du dépôt fait foi. Les pull requests externes ne sont pas acceptées ; les retours passent par des issues.',
+      licenseFileLink: 'fichier LICENSE',
+      dataHeading: 'Ce que sont les données',
+      dataP1:
+        'Les spots sont des lieux et repères publics suggérés par la communauté et examinés par un mainteneur. Ce sont des points de référence, pas des affirmations sur la densité d’Arènes, les taux d’apparition ou l’affluence. Le calendrier des événements provient d’un miroir communautaire non officiel ; les annonces officielles prévalent toujours.',
+      dataP2:
+        'Rien n’est envoyé à un serveur PokeNow. Les épingles, la langue choisie, l’origine du temps de recharge et le flux d’événements en cache restent dans le localStorage de votre navigateur. Voir la {privacy}.',
+      privacyPolicyLink: 'politique de confidentialité',
+      feedbackHeading: 'Retours et corrections',
+      feedbackP1:
+        'Les corrections et suggestions passent par la {contact} ou par le suivi public des issues sur {issues}. Un mainteneur examine chaque signalement avant toute modification.',
+    },
     notFoundTitle: 'Page introuvable',
     notFoundBody: (path) =>
       `PokeNow n’a rien trouvé à ${path}. L’adresse est peut-être mal saisie, ou la page a peut-être été déplacée. Aucune redirection n’a eu lieu.`,
