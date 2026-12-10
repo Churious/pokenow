@@ -371,6 +371,57 @@ export const es: Messages = {
       'La petición al feed falló, así que es un problema de red o del origen, no un calendario vacío.',
     feedEmptyDetail:
       'El feed se cargó correctamente y ahora mismo no incluye eventos próximos en este periodo.',
+    cards: {
+      ranking: {
+        sourceFeed:
+          'Motor de clasificación de PokeNow (zonas horarias IANA locales + feed de eventos de la comunidad)',
+        sourceFallback:
+          'Motor de clasificación de PokeNow (zonas horarias IANA locales + regla semanal de eventos)',
+        methodology:
+          'Cada sitio se clasifica según su propia zona horaria IANA: de 11:00 a 20:00 local es la franja punta y de 18:00 a 19:00 es la hora dorada. Cuando el feed de la comunidad confirma una Hora de Incursiones, una Hora Destacada, un Día de Incursiones o un Día de la Comunidad para una fecha local, esa ventana real de inicio y fin sustituye a la estimación. Los empates se resuelven por nivel de llegada, relevancia de un evento programado, menor espera de cooldown, distancia desde la última acción y, por último, el id estable del sitio.',
+        limitations:
+          'PokeNow no mide el número de jugadores en directo ni la actividad de los servidores, así que cada recomendación es una estimación de planificación a partir de horarios y del calendario de la comunidad. Un evento confirmado por el feed es un hecho de calendario, no una prueba de que haya jugadores allí ahora. El operador del juego puede cambiar o cancelar los eventos.',
+        feedEmptyPrefix:
+          'El feed de eventos se cargó pero no incluye ninguna Hora de Incursiones ni Hora Destacada para los próximos días, así que todas las etiquetas de hora dorada son estimaciones por hora local.',
+        feedFallbackPrefix:
+          'El feed de eventos no está disponible, así que la Hora de Incursiones y la Hora Destacada siguen la regla semanal habitual y pueden ser incorrectas en semanas con un evento desplazado o cancelado.',
+      },
+      events: {
+        source:
+          'Feed de eventos de la comunidad ScrapedDuck (copia no oficial del calendario de Leek Duck)',
+        methodology:
+          'Las horas se leen del feed JSON de la comunidad ScrapedDuck. Las horas locales (sin Z) se celebran a esa hora en cada zona horaria, una tras otra; las horas UTC (con Z) son un único instante global. Las cuentas atrás usan el desfase UTC real de cada zona, incluidos los cambios de horario de verano.',
+        limitations:
+          'Datos no oficiales de la comunidad, no una API oficial. Los nombres y horarios de los eventos pueden cambiar tras su publicación; los eventos en hora local empiezan antes en el este y terminan los últimos en el oeste. El feed se guarda en caché en el navegador durante 30 minutos y puede estar desactualizado o no disponible.',
+        refreshFailed: 'La última actualización falló.',
+        loadedCount: (count) =>
+          `La última carga correcta devolvió ${count} evento${count === 1 ? '' : 's'}.`,
+        staleFailed:
+          'Se muestra una copia en caché porque la última actualización falló.',
+        stalePending:
+          'Se muestra una copia en caché mientras hay una actualización pendiente.',
+      },
+      cooldown: {
+        source:
+          'Tabla de cooldown por distancia recopilada por la comunidad (no oficial)',
+        methodology:
+          'Los tiempos de espera proceden de una tabla de la comunidad muy difundida, redondeados en tramos de 10 minutos con un máximo de dos horas. El planificador suma la espera a la hora actual y vuelve a puntuar el sitio a la llegada.',
+        limitations:
+          'El operador del juego nunca ha publicado una tabla de cooldown y no respalda estas cifras. Las fuentes de la comunidad discrepan en varios minutos en las distancias intermedias. Tómalas como indicaciones prudentes de planificación, nunca como garantía de seguridad de la cuenta ni de tiempo de viaje real.',
+      },
+      communityReports: {
+        sourceWorker:
+          'Formulario de informes de PokeNow (un Cloudflare Worker abre un issue de GitHub)',
+        sourceGithub:
+          'Formularios de issue de GitHub (no hay formulario de informes en el sitio)',
+        methodologyWorker:
+          'Los envíos de los visitantes tienen límite de frecuencia, se comprueban con un desafío Turnstile, se delimitan como texto plano y se abren como issue de GitHub para que un responsable los revise.',
+        methodologyGithub:
+          'Los visitantes envían correcciones mediante los formularios de issue del repositorio; un responsable revisa cada issue antes de cambiar nada.',
+        limitations:
+          'Los informes y las entradas de la comunidad se revisan, no se verifican automáticamente, y pueden estar incompletos o desactualizados. PokeNow no gestiona los enlaces de la comunidad. Los anuncios oficiales en pokemongo.com/news siempre prevalecen sobre este sitio.',
+      },
+    },
   },
   checkins: {
     unverified: 'sin verificar',
@@ -489,6 +540,61 @@ export const es: Messages = {
     contactOther: 'Cualquier otra cosa',
     contactOtherDesc:
       'Problemas de calendario, dudas sobre la metodología o comentarios generales.',
+    contactBullets: [
+      'Coordenadas de un sitio que son incorrectas, están desactualizadas o apuntan a un lugar al que el público no puede entrar.',
+      'Cambios de acceso, transporte público u horario de apertura en una guía del lugar.',
+      'Problemas con el calendario de eventos: una Hora de Incursiones, una Hora Destacada o una ventana de evento ausente, desplazada o cancelada.',
+      'Problemas de traducción en cualquier página o etiqueta.',
+      'Una comunidad de incursiones pública que debería añadirse al directorio o eliminarse de él.',
+    ],
+    contactPublicNotice:
+      'Los informes son públicos. No incluyas credenciales de la cuenta, datos personales ni información privada de otras personas. PokeNow no puede ayudar con bloqueos de cuenta, objetos perdidos ni solicitudes de soporte dentro del juego; para eso, acude a los canales oficiales de soporte del juego.',
+    methodologyBody: {
+      tiersHeading: '1. Niveles de clasificación',
+      tiersP1:
+        'Cada sitio se clasifica según su propia zona horaria IANA. {golden} va de 18:00 a 19:00 local, la hora en la que suelen celebrarse la Hora de Incursiones y la Hora Destacada. {peak} va de 11:00 a 20:00 local fuera de esa hora. Todo lo demás es {upcoming}.',
+      tiersP2:
+        'Un evento programado confirmado por el feed —Hora de Incursiones, Hora Destacada, Día de Incursiones o Día de la Comunidad— sustituye a la estimación genérica para esa fecha local y se usan sus horas reales de inicio y fin. Una simple ventana de 18:00 a 19:00 sin evento programado se etiqueta como estimación, nunca como Hora de Incursiones.',
+      feedHeading: '2. Feed de eventos y alternativa semanal',
+      feedP1:
+        'Los datos de eventos vienen de ScrapedDuck, una copia JSON abierta del calendario de la comunidad Leek Duck. No es oficial y se guarda en caché en el navegador durante 30 minutos. Las horas locales (sin Z final) se celebran a esa hora en cada zona, una tras otra; las horas UTC (con Z) son un único instante global.',
+      feedP2:
+        'Si el feed se ha cargado y no incluye ningún evento por horas en una fecha, PokeNow no se lo inventa. Si el feed no está disponible, recurre a la regla semanal habitual: Hora de Incursiones el miércoles y Hora Destacada el jueves, de 18:00 a 19:00 local. Esa alternativa puede fallar en una semana desplazada o cancelada, y la interfaz lo indica.',
+      tiesHeading: '3. Orden para resolver empates',
+      tiesIntro:
+        'Los empates se resuelven en este orden fijo, del criterio más importante al menos importante. La última regla es arbitraria a propósito: garantiza una salida estable para entradas idénticas.',
+      limitsHeading: '4. Lo que PokeNow no mide',
+      limitsP1:
+        'PokeNow no mide el número de jugadores en directo, el tamaño de las salas de incursión, la actividad de aparición ni la ubicación de Gimnasios y PokéStop. No tiene acceso a los servidores del juego. Cada «mejor sitio» es una sugerencia de planificación basada en la hora local, el calendario de la comunidad y, si lo configuras, tu estado de cooldown.',
+      limitsP2:
+        'Un evento confirmado por el feed es un hecho de calendario, no una prueba de que haya jugadores ahora mismo. Si un sitio está tranquilo cuando llegas, consulta Campfire y los anuncios oficiales.',
+      cooldownHeading: '5. Límites de la referencia de cooldown',
+      cooldownP1:
+        'La tabla de cooldown por distancia es una recopilación no oficial de la comunidad. El operador del juego nunca ha publicado una, las fuentes discrepan en varios minutos en las distancias intermedias y no equivale al tiempo de viaje real. No es una garantía de seguridad de la cuenta ni de cumplimiento de los Términos del servicio. Juega de forma legítima —en el lugar cuando puedas, con Pases de incursión remota oficiales o Campfire— y respeta los Términos del servicio de Pokémon GO.',
+      correctionsHeading: '6. Correcciones',
+      correctionsP1:
+        '¿Has visto un lugar desactualizado, un error de zona horaria o un problema de calendario? Usa la {contact} o abre un issue en {issues}. Un responsable revisa los informes; nada se cambia automáticamente.',
+      contactPageLink: 'página de contacto',
+      githubIssuesLink: 'GitHub Issues',
+    },
+    aboutBody: {
+      independentHeading: 'Independiente y no oficial',
+      independentP1:
+        'PokeNow es un proyecto hecho por fans. No está afiliado, respaldado ni gestionado por Scopely, Nintendo, The Pokémon Company ni Niantic. Pokémon GO y todos los nombres relacionados son marcas de sus respectivos propietarios. El sitio no ofrece ni respalda herramientas para cambiar de ubicación, clientes modificados, venta de cuentas ni ninguna otra práctica que infrinja los Términos del servicio del juego.',
+      licenseHeading: 'Código disponible, no open source',
+      licenseP1:
+        'El código fuente se publica con la licencia PolyForm Noncommercial 1.0.0. Eso lo hace «source-available»: puedes leerlo y usarlo con fines no comerciales según los términos de la licencia, pero no es una licencia de código abierto. El {license} del repositorio es el texto vinculante. No se aceptan pull requests externas; los comentarios llegan como issues.',
+      licenseFileLink: 'archivo LICENSE',
+      dataHeading: 'Qué son los datos',
+      dataP1:
+        'Los sitios son lugares y puntos de referencia públicos sugeridos por la comunidad y revisados por un responsable. Son puntos de referencia, no afirmaciones sobre la densidad de Gimnasios, las tasas de aparición o la afluencia. El calendario de eventos procede de una copia no oficial de la comunidad; los anuncios oficiales siempre prevalecen.',
+      dataP2:
+        'No se envía nada a un servidor de PokeNow. Los marcadores, el idioma elegido, el origen del cooldown y el feed de eventos en caché permanecen en el localStorage de tu navegador. Consulta la {privacy}.',
+      privacyPolicyLink: 'política de privacidad',
+      feedbackHeading: 'Comentarios y correcciones',
+      feedbackP1:
+        'Las correcciones y sugerencias van a través de la {contact} o del rastreador público de issues en {issues}. Un responsable revisa cada informe antes de cambiar nada.',
+    },
     notFoundTitle: 'Esta página no existe',
     notFoundBody: (path) =>
       `PokeNow no encontró nada en ${path}. Puede que la dirección esté mal escrita o que la página se haya movido. No se redirigió nada.`,
