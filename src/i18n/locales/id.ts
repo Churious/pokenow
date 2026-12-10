@@ -363,6 +363,48 @@ export const id: Messages = {
     staleEndNote: '. Waktu bisa jadi sudah usang.',
     feedErrorDetail: 'Permintaan feed gagal, jadi ini masalah jaringan atau sumber, bukan kalender kosong.',
     feedEmptyDetail: 'Feed berhasil dimuat dan saat ini tidak mencantumkan event mendatang dalam jendela ini.',
+    cards: {
+      ranking: {
+        sourceFeed: 'Mesin peringkat PokeNow (zona waktu IANA setempat + feed event komunitas)',
+        sourceFallback: 'Mesin peringkat PokeNow (zona waktu IANA setempat + aturan event mingguan)',
+        methodology:
+          'Setiap hotspot diklasifikasikan menurut zona waktu IANA-nya sendiri: pukul 11.00–20.00 waktu setempat adalah jendela jam sibuk dan 18.00–19.00 adalah Jam emas. Bila feed komunitas mengonfirmasi Raid Hour, Spotlight Hour, Raid Day, atau Community Day untuk tanggal setempat tertentu, jendela mulai/selesai yang sebenarnya menggantikan perkiraan. Nilai seri diurutkan menurut tingkat kedatangan, relevansi event terjadwal, waktu tunggu cooldown yang lebih singkat, jarak dari aksi terakhir, dan terakhir id hotspot yang stabil.',
+        limitations:
+          'PokeNow tidak mengukur jumlah pemain langsung atau aktivitas server, jadi setiap rekomendasi adalah perkiraan perencanaan dari waktu jam dan jadwal komunitas. Event yang dikonfirmasi feed adalah fakta jadwal, bukan bukti bahwa pemain ada di sana sekarang. Event dalam game dapat diubah atau dibatalkan oleh operator.',
+        feedEmptyPrefix:
+          'Feed event berhasil dimuat tetapi tidak mencantumkan Raid Hour atau Spotlight Hour untuk hari-hari mendatang, jadi semua label Jam emas adalah perkiraan waktu setempat.',
+        feedFallbackPrefix:
+          'Feed event tidak tersedia, jadi Raid Hour dan Spotlight Hour mengikuti aturan mingguan biasa dan bisa keliru pada pekan yang eventnya dilewati atau dipindah.',
+      },
+      events: {
+        source: 'Feed event komunitas ScrapedDuck (mirror tidak resmi kalender Leek Duck)',
+        methodology:
+          'Waktu dibaca dari feed JSON komunitas ScrapedDuck. Waktu jam dinding setempat (tanpa Z) berjalan pada jam itu di setiap zona waktu secara bergiliran; waktu UTC (dengan Z) adalah satu momen global. Hitung mundur memakai offset UTC asli tiap zona, termasuk perubahan waktu musim panas.',
+        limitations:
+          'Data komunitas tidak resmi, bukan API resmi. Nama dan waktu event bisa berubah setelah dipublikasikan; event waktu setempat mulai lebih dulu di timur dan berakhir paling akhir di barat. Feed di-cache selama 30 menit dan bisa usang atau tidak tersedia.',
+        refreshFailed: 'Penyegaran terakhir gagal.',
+        loadedCount: (count) => `Pemuatan terakhir yang berhasil mengembalikan ${count} event.`,
+        staleFailed: 'Salinan cache ditampilkan karena penyegaran terakhir gagal.',
+        stalePending: 'Salinan cache ditampilkan sementara penyegaran tertunda.',
+      },
+      cooldown: {
+        source: 'Tabel cooldown jarak yang disusun komunitas secara tidak resmi',
+        methodology:
+          'Waktu tunggu berasal dari bagan komunitas yang beredar luas, dibulatkan ke pita 10 menit dengan batas maksimal dua jam. Perencana rute menambahkan waktu tunggu ke waktu jam dan menilai ulang hotspot saat tiba.',
+        limitations:
+          'Operator game tidak pernah menerbitkan tabel cooldown dan tidak mendukung angka-angka ini. Sumber komunitas berbeda beberapa menit pada jarak menengah. Anggap sebagai petunjuk perencanaan yang konservatif, bukan jaminan keamanan akun atau waktu perjalanan nyata.',
+      },
+      communityReports: {
+        sourceWorker: 'Formulir laporan PokeNow (Cloudflare Worker membuka issue GitHub)',
+        sourceGithub: 'Formulir issue GitHub (formulir laporan di situs belum dikonfigurasi)',
+        methodologyWorker:
+          'Kiriman pengunjung dibatasi lajunya, diperiksa dengan tantangan Turnstile, dibungkus sebagai teks biasa, lalu dibuka sebagai issue GitHub untuk ditinjau pengelola.',
+        methodologyGithub:
+          'Pengunjung mengirim koreksi lewat formulir issue repositori; pengelola meninjau setiap issue sebelum ada yang diubah.',
+        limitations:
+          'Laporan dan pendaftaran komunitas ditinjau, bukan diverifikasi otomatis, dan bisa tidak lengkap atau usang. Tautan komunitas tidak dijalankan oleh PokeNow. Pengumuman resmi di pokemongo.com/news selalu lebih diutamakan daripada situs ini.',
+      },
+    },
   },
   checkins: {
     unverified: 'belum diverifikasi',
@@ -473,6 +515,61 @@ export const id: Messages = {
     contactSuggestCommunity: 'Usulkan komunitas',
     contactOther: 'Hal lain',
     contactOtherDesc: 'Masalah jadwal, pertanyaan metodologi, atau masukan umum.',
+    contactBullets: [
+      'Koordinat hotspot yang salah, usang, atau menunjuk tempat yang tidak boleh dimasuki publik.',
+      'Perubahan akses, transportasi, atau jam buka pada panduan tempat.',
+      'Masalah jadwal event: Raid Hour, Spotlight Hour, atau jendela event yang hilang, dipindah, atau dilewati.',
+      'Masalah terjemahan pada halaman atau label mana pun.',
+      'Komunitas raid publik yang seharusnya ditambahkan ke atau dihapus dari direktori.',
+    ],
+    contactPublicNotice:
+      'Laporan bersifat publik. Jangan sertakan kredensial akun, data pribadi, atau informasi pribadi orang lain. PokeNow tidak dapat membantu soal pemblokiran akun, item hilang, atau permintaan dukungan dalam game; itu semua urusan saluran dukungan resmi game.',
+    methodologyBody: {
+      tiersHeading: '1. Tingkat peringkat',
+      tiersP1:
+        'Setiap hotspot diklasifikasikan menurut zona waktu IANA-nya sendiri. {golden} adalah pukul 18.00–19.00 waktu setempat, jam yang biasanya menjadi tempat Raid Hour dan Spotlight Hour. {peak} adalah pukul 11.00–20.00 waktu setempat di luar jam itu. Sisanya adalah {upcoming}.',
+      tiersP2:
+        'Event terjadwal yang terverifikasi dari feed — Raid Hour, Spotlight Hour, Raid Day, atau Community Day — menggantikan perkiraan umum untuk tanggal setempat itu, dan waktu mulai serta selesai sebenarnya yang dipakai. Jendela 18.00–19.00 biasa tanpa event terjadwal dilabeli sebagai perkiraan, bukan sebagai Raid Hour.',
+      feedHeading: '2. Feed event dan aturan mingguan cadangan',
+      feedP1:
+        'Data event berasal dari ScrapedDuck, mirror JSON terbuka dari kalender komunitas Leek Duck. Data ini tidak resmi dan di-cache di browser selama 30 menit. Waktu jam dinding setempat (tanpa Z di akhir) berjalan pada jam itu di setiap zona secara bergiliran; waktu UTC (dengan Z) adalah satu momen global.',
+      feedP2:
+        'Jika feed sudah dimuat dan tidak mencantumkan event per jam pada suatu tanggal, PokeNow tidak mengarangnya. Jika feed tidak tersedia, PokeNow kembali ke aturan mingguan biasa: Raid Hour pada Rabu dan Spotlight Hour pada Kamis, pukul 18.00–19.00 waktu setempat. Cadangan itu bisa keliru pada pekan yang eventnya dilewati atau dipindah, dan antarmuka menyatakannya.',
+      tiesHeading: '3. Urutan penentu nilai seri',
+      tiesIntro:
+        'Nilai seri diselesaikan dalam urutan tetap ini, dari paling penting ke paling tidak penting. Aturan terakhir sengaja dibuat arbitrer: itu menjaga keluaran tetap stabil untuk masukan yang sama.',
+      limitsHeading: '4. Yang tidak diukur PokeNow',
+      limitsP1:
+        'PokeNow tidak mengukur jumlah pemain langsung, ukuran lobi raid, aktivitas kemunculan, atau lokasi Gym dan PokéStop. PokeNow tidak punya akses ke server game. Setiap “tempat terbaik” adalah saran perencanaan dari waktu setempat, jadwal komunitas, dan — jika kamu mengaturnya — status cooldown-mu.',
+      limitsP2:
+        'Event yang dikonfirmasi feed adalah fakta jadwal, bukan bukti bahwa pemain ada di sana sekarang. Jika tempatnya sepi saat kamu tiba, periksa Campfire dan pengumuman resmi.',
+      cooldownHeading: '5. Batas acuan cooldown',
+      cooldownP1:
+        'Tabel cooldown jarak adalah kompilasi komunitas yang tidak resmi. Operator game tidak pernah menerbitkannya, sumber berbeda beberapa menit pada jarak menengah, dan itu bukan waktu perjalanan nyata. Ini bukan jaminan keamanan akun atau kepatuhan pada Ketentuan Layanan. Mainlah secara sah — di sekitar tempatmu bila bisa, dengan Remote Raid Pass resmi atau Campfire — dan ikuti Ketentuan Layanan Pokémon GO.',
+      correctionsHeading: '6. Koreksi',
+      correctionsP1:
+        'Menemukan tempat usang, kesalahan zona waktu, atau masalah jadwal? Gunakan {contact} atau buka issue di {issues}. Laporan ditinjau pengelola; tidak ada yang diubah secara otomatis.',
+      contactPageLink: 'halaman kontak',
+      githubIssuesLink: 'GitHub Issues',
+    },
+    aboutBody: {
+      independentHeading: 'Independen dan tidak resmi',
+      independentP1:
+        'PokeNow adalah proyek buatan penggemar. Proyek ini tidak berafiliasi dengan, didukung oleh, atau dijalankan oleh Scopely, Nintendo, The Pokémon Company, atau Niantic. Pokémon GO dan semua nama terkait adalah merek dagang pemiliknya masing-masing. Situs ini tidak menyediakan atau mendukung alat pengubah lokasi, klien modifikasi, jual beli akun, atau praktik lain yang melanggar Ketentuan Layanan game.',
+      licenseHeading: 'Sumber tersedia, bukan open source',
+      licenseP1:
+        'Sumber diterbitkan di bawah lisensi PolyForm Noncommercial 1.0.0. Itu membuatnya source-available: kamu boleh membacanya dan memakainya untuk tujuan nonkomersial sesuai ketentuan lisensi, tetapi ini bukan lisensi open source. {license} di repositori adalah teks yang berlaku. Pull request dari luar tidak diterima; masukan datang sebagai issue.',
+      licenseFileLink: 'berkas LICENSE',
+      dataHeading: 'Apa itu datanya',
+      dataP1:
+        'Hotspot adalah tempat umum dan landmark yang disarankan komunitas dan ditinjau pengelola. Itu titik acuan, bukan klaim tentang kepadatan Gym, tingkat kemunculan, atau keramaian. Jadwal event berasal dari mirror komunitas tidak resmi; pengumuman resmi selalu lebih diutamakan.',
+      dataP2:
+        'Tidak ada yang dikirim ke server PokeNow. Pin, bahasa terpilih, titik awal cooldown, dan feed event yang di-cache tetap di localStorage browser-mu. Lihat {privacy}.',
+      privacyPolicyLink: 'kebijakan privasi',
+      feedbackHeading: 'Masukan dan koreksi',
+      feedbackP1:
+        'Koreksi dan saran dikirim melalui {contact} atau pelacak issue publik di {issues}. Pengelola meninjau setiap laporan sebelum ada yang diubah.',
+    },
     notFoundTitle: 'Halaman ini tidak ditemukan',
     notFoundBody: (path) =>
       `PokeNow tidak menemukan apa pun di ${path}. Alamatnya mungkin salah ketik, atau halamannya sudah dipindah. Tidak ada yang dialihkan.`,

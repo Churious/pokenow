@@ -364,6 +364,48 @@ export const tr: Messages = {
     feedErrorDetail:
       'Akış isteği başarısız oldu, yani bu bir ağ veya kaynak sorunu; boş takvim değil.',
     feedEmptyDetail: 'Akış başarıyla yüklendi ve şu anda bu aralıkta yaklaşan etkinlik listelemiyor.',
+    cards: {
+      ranking: {
+        sourceFeed: 'PokeNow sıralama motoru (IANA yerel saat dilimleri + topluluk etkinlik akışı)',
+        sourceFallback: 'PokeNow sıralama motoru (IANA yerel saat dilimleri + haftalık etkinlik kuralı)',
+        methodology:
+          'Her nokta kendi IANA saat dilimine göre sınıflandırılır: yerel 11.00–20.00 yoğun saat aralığı, 18.00–19.00 ise Altın saat. Topluluk akışı belirli bir yerel tarih için Raid Hour, Spotlight Hour, Raid Day veya Community Day doğruladığında, tahminin yerine gerçek başlangıç/bitiş aralığı kullanılır. Eşitlikler şu sırayla çözülür: varış kademesi, planlı etkinlik alaka düzeyi, daha kısa bekleme, son eylemden uzaklık ve son olarak sabit nokta kimliği.',
+        limitations:
+          'PokeNow canlı oyuncu sayısını veya sunucu etkinliğini ölçmez; bu yüzden her öneri saat zamanlarından ve topluluk takviminden yapılan bir planlama tahminidir. Akışla doğrulanan etkinlik bir takvim gerçeğidir, oyuncuların şu anda orada olduğunun kanıtı değildir. Oyun içi etkinlikler işletmeci tarafından değiştirilebilir veya iptal edilebilir.',
+        feedEmptyPrefix:
+          'Etkinlik akışı yüklendi ama önümüzdeki günler için Raid Hour veya Spotlight Hour listelemiyor, bu yüzden tüm Altın saat etiketleri yerel saate göre tahmindir.',
+        feedFallbackPrefix:
+          'Etkinlik akışı kullanılamıyor, bu yüzden Raid Hour ve Spotlight Hour olağan haftalık kurala göre gösteriliyor ve etkinliğin atlandığı ya da kaydırıldığı haftalarda yanlış olabilir.',
+      },
+      events: {
+        source: 'ScrapedDuck topluluk etkinlik akışı (Leek Duck takviminin resmî olmayan aynası)',
+        methodology:
+          'Saatler ScrapedDuck topluluk JSON akışından okunur. Yerel duvar saati saatleri (Z olmadan) her saat diliminde sırayla o saatte çalışır; UTC saatleri (Z ile) tek bir küresel andır. Geri sayımlar, yaz saati değişimleri dahil her dilimin gerçek UTC farkını kullanır.',
+        limitations:
+          'Resmî API değil, resmî olmayan topluluk verisidir. Etkinlik adları ve saatleri yayımlandıktan sonra değişebilir; yerel saatli etkinlikler doğuda önce başlar, batıda en son biter. Akış 30 dakika önbelleğe alınır ve eski ya da kullanılamaz olabilir.',
+        refreshFailed: 'Son yenileme başarısız oldu.',
+        loadedCount: (count) => `Son başarılı yükleme ${count} etkinlik döndürdü.`,
+        staleFailed: 'Son yenileme başarısız olduğu için önbellekteki kopya gösteriliyor.',
+        stalePending: 'Yenileme beklerken önbellekteki kopya gösteriliyor.',
+      },
+      cooldown: {
+        source: 'Resmî olmayan, topluluk tarafından derlenmiş mesafe-bekleme tablosu',
+        methodology:
+          'Bekleme süreleri yaygın dolaşan bir topluluk tablosundan gelir; 10 dakikalık dilimlere yuvarlanır ve en fazla iki saatle sınırlanır. Rota planlayıcı beklemeyi saat zamanına ekler ve noktayı varışta yeniden puanlar.',
+        limitations:
+          'Oyun işletmecisi hiçbir zaman bir bekleme tablosu yayımlamadı ve bu sayıları onaylamıyor. Orta mesafede topluluk kaynakları birkaç dakika farklılık gösterir. Bunları temkinli planlama ipuçları olarak gör; hesap güvenliği veya gerçek yolculuk süresi garantisi değildir.',
+      },
+      communityReports: {
+        sourceWorker: 'PokeNow bildirim formu (Cloudflare Worker bir GitHub konusu açar)',
+        sourceGithub: 'GitHub konu formları (site içi bildirim formu yapılandırılmadı)',
+        methodologyWorker:
+          'Ziyaretçi gönderimleri hız sınırına tabidir, Turnstile doğrulamasından geçer, düz metin olarak çerçevelenir ve incelenmek üzere GitHub konusu olarak açılır.',
+        methodologyGithub:
+          'Ziyaretçiler düzeltmeleri depo konu formlarından gönderir; bir şey değiştirilmeden önce bakımcı her konuyu inceler.',
+        limitations:
+          'Bildirimler ve topluluk kayıtları otomatik doğrulanmaz, incelenir; eksik veya eski olabilir. Topluluk bağlantıları PokeNow tarafından işletilmez. pokemongo.com/news adresindeki resmî duyurular her zaman bu siteden önce gelir.',
+      },
+    },
   },
   checkins: {
     unverified: 'doğrulanmamış',
@@ -474,6 +516,61 @@ export const tr: Messages = {
     contactSuggestCommunity: 'Topluluk öner',
     contactOther: 'Başka her şey',
     contactOtherDesc: 'Takvim sorunları, yöntem soruları veya genel geri bildirim.',
+    contactBullets: [
+      'Yanlış, eski veya halkın giremediği bir yeri gösteren nokta koordinatları.',
+      'Bir yer rehberindeki erişim, ulaşım veya açılış saati değişiklikleri.',
+      'Etkinlik takvimi sorunları: eksik, kaydırılmış veya atlanmış bir Raid Hour, Spotlight Hour ya da etkinlik aralığı.',
+      'Herhangi bir sayfadaki veya etiketteki çeviri sorunları.',
+      'Dizine eklenmesi veya dizinden çıkarılması gereken herkese açık bir raid topluluğu.',
+    ],
+    contactPublicNotice:
+      'Bildirimler herkese açıktır. Hesap kimlik bilgilerini, kişisel verileri veya başkalarının özel bilgilerini eklemeyin. PokeNow hesap yasakları, kayıp eşyalar veya oyun içi destek talepleri konusunda yardımcı olamaz; bunlar oyunun resmî destek kanallarına aittir.',
+    methodologyBody: {
+      tiersHeading: '1. Sıralama kademeleri',
+      tiersP1:
+        'Her nokta kendi IANA saat dilimine göre sınıflandırılır. {golden}, genellikle Raid Hour ve Spotlight Hour’a ev sahipliği yapan yerel 18.00–19.00 aralığıdır. {peak}, o saat dışındaki yerel 11.00–20.00 aralığıdır. Geri kalan her şey {upcoming} olarak gösterilir.',
+      tiersP2:
+        'Akıştan doğrulanmış planlı bir etkinlik — Raid Hour, Spotlight Hour, Raid Day veya Community Day — o yerel tarih için genel tahminin yerine geçer ve gerçek başlangıç ile bitiş saatleri kullanılır. Planlı etkinliği olmayan düz bir 18.00–19.00 aralığı Raid Hour olarak değil, tahmin olarak etiketlenir.',
+      feedHeading: '2. Etkinlik akışı ve haftalık yedek kural',
+      feedP1:
+        'Etkinlik verileri, Leek Duck topluluk takviminin açık JSON aynası olan ScrapedDuck’tan gelir. Resmî değildir ve tarayıcıda 30 dakika önbelleğe alınır. Yerel duvar saati saatleri (sonda Z yok) her dilimde sırayla o saatte çalışır; UTC saatleri (Z ile) tek bir küresel andır.',
+      feedP2:
+        'Akış yüklendi ve bir tarihte saatlik etkinlik listelemiyorsa PokeNow etkinlik uydurmaz. Akış kullanılamıyorsa olağan haftalık kurala döner: çarşamba Raid Hour, perşembe Spotlight Hour, yerel 18.00–19.00. Bu yedek, etkinliğin atlandığı veya kaydırıldığı haftalarda yanlış olabilir ve arayüz bunu belirtir.',
+      tiesHeading: '3. Eşitlik bozma sırası',
+      tiesIntro:
+        'Eşitlikler en önemliden en az önemliye doğru bu sabit sırayla çözülür. Son kural bilerek keyfîdir: aynı girdiler için kararlı çıktıyı garanti eder.',
+      limitsHeading: '4. PokeNow neyi ölçmez',
+      limitsP1:
+        'PokeNow canlı oyuncu sayısını, raid lobisi boyutlarını, doğma etkinliğini veya Gym ve PokéStop konumlarını ölçmez. Oyunun sunucularına erişimi yoktur. Her “en iyi nokta”, yerel saatten, topluluk takviminden ve — ayarladıysan — bekleme durumundan yapılan bir planlama önerisidir.',
+      limitsP2:
+        'Akışla doğrulanan etkinlik bir takvim gerçeğidir, oyuncuların şu anda orada olduğunun kanıtı değildir. Vardığında nokta sessizse Campfire’a ve resmî duyurulara bak.',
+      cooldownHeading: '5. Bekleme referansının sınırları',
+      cooldownP1:
+        'Mesafe-bekleme tablosu resmî olmayan bir topluluk derlemesidir. Oyun işletmecisi hiç yayımlamadı, orta mesafede kaynaklar birkaç dakika farklı ve gerçek yolculuk süresi değil. Hesap güvenliği veya Hizmet Şartları’na uyum garantisi değildir. Kurallara uygun oyna — mümkün olduğunca bulunduğun yerde, resmî Remote Raid Pass veya Campfire ile — ve Pokémon GO Hizmet Şartları’na uy.',
+      correctionsHeading: '6. Düzeltmeler',
+      correctionsP1:
+        'Eski bir yer, saat dilimi hatası veya takvim sorunu mu gördün? {contact} sayfasını kullan ya da {issues} adresinde bir konu aç. Bildirimler bir bakımcı tarafından incelenir; hiçbir şey otomatik değişmez.',
+      contactPageLink: 'iletişim sayfası',
+      githubIssuesLink: 'GitHub konuları',
+    },
+    aboutBody: {
+      independentHeading: 'Bağımsız ve resmî değil',
+      independentP1:
+        'PokeNow hayranlar tarafından yapılmış bir projedir. Scopely, Nintendo, The Pokémon Company veya Niantic ile bağlantılı değildir, onlar tarafından desteklenmez veya işletilmez. Pokémon GO ve ilgili tüm adlar, sahiplerinin ticari markalarıdır. Site, konum değiştirme araçları, değiştirilmiş istemciler, hesap ticareti veya oyunun Hizmet Şartları’nı ihlal eden başka bir uygulama sağlamaz ve bunları önermez.',
+      licenseHeading: 'Kaynağı açık, açık kaynak değil',
+      licenseP1:
+        'Kaynak kodu PolyForm Noncommercial 1.0.0 lisansı altında yayımlanır. Bu onu kaynağı açık (source-available) yapar: okuyabilir ve lisans koşulları altında ticari olmayan amaçlarla kullanabilirsin, ancak bu bir açık kaynak lisansı değildir. Bağlayıcı metin, depodaki {license} dosyasıdır. Dışarıdan pull request kabul edilmez; geri bildirimler konu olarak gelir.',
+      licenseFileLink: 'LICENSE dosyası',
+      dataHeading: 'Veri nedir',
+      dataP1:
+        'Noktalar, topluluk tarafından önerilen ve bir bakımcı tarafından incelenen kamusal yerler ve simge yapılardır. Bunlar referans noktalarıdır; Gym yoğunluğu, doğma oranı veya kalabalık düzeyi iddiası değildir. Etkinlik takvimi resmî olmayan bir topluluk aynasından gelir; resmî duyurular her zaman önce gelir.',
+      dataP2:
+        'PokeNow sunucusuna hiçbir şey gönderilmez. Pinler, seçilen dil, bekleme başlangıcı ve önbelleğe alınan etkinlik akışı tarayıcının localStorage alanında kalır. {privacy} sayfasına bak.',
+      privacyPolicyLink: 'gizlilik politikası',
+      feedbackHeading: 'Geri bildirim ve düzeltmeler',
+      feedbackP1:
+        'Düzeltmeler ve öneriler {contact} ya da {issues} adresindeki herkese açık konu takipçisi üzerinden gönderilir. Bir şey değiştirilmeden önce bakımcı her bildirimi inceler.',
+    },
     notFoundTitle: 'Bu sayfa bulunamadı',
     notFoundBody: (path) =>
       `PokeNow, ${path} adresinde hiçbir şey bulamadı. Adres yanlış yazılmış veya sayfa taşınmış olabilir. Hiçbir yönlendirme yapılmadı.`,
