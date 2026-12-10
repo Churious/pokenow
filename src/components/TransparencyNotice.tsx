@@ -2,6 +2,7 @@ import { useId } from 'react';
 import { ExternalLink } from 'lucide-react';
 import type { DataTransparency } from '../types';
 import { useI18n } from '../i18n';
+import type { Messages } from '../i18n/types';
 
 /**
  * Reusable honesty block: where a number comes from, how fresh it is, and what
@@ -10,6 +11,58 @@ import { useI18n } from '../i18n';
  * A missing timestamp is simply omitted — the build time is never used as a
  * stand-in for "last verified".
  */
+
+function localizedCopy(info: DataTransparency, t: Messages): { source: string; methodology: string; limitations: string } {
+  const cards = t.transparency.cards;
+  switch (info.id) {
+    case 'ranking': {
+      const sched = info.meta?.scheduleStatus ?? (info.status === 'live' ? 'feed' : 'fallback-weekly');
+      const prefix =
+        sched === 'feed-empty'
+          ? `${cards.ranking.feedEmptyPrefix} `
+          : sched === 'fallback-weekly'
+            ? `${cards.ranking.feedFallbackPrefix} `
+            : '';
+      return {
+        source: sched === 'feed' ? cards.ranking.sourceFeed : cards.ranking.sourceFallback,
+        methodology: cards.ranking.methodology,
+        limitations: `${prefix}${cards.ranking.limitations}`,
+      };
+    }
+    case 'events': {
+      let methodology = cards.events.methodology;
+      if (info.status === 'unavailable' && info.meta?.refreshFailed) {
+        methodology += info.meta.errorMessage
+          ? ` ${cards.events.refreshFailed} (${info.meta.errorMessage})`
+          : ` ${cards.events.refreshFailed}`;
+      } else if (typeof info.meta?.eventCount === 'number') {
+        methodology += ` ${cards.events.loadedCount(info.meta.eventCount)}`;
+        if (info.status === 'stale') {
+          methodology += ` ${info.meta.refreshFailed ? cards.events.staleFailed : cards.events.stalePending}`;
+        }
+      }
+      return {
+        source: cards.events.source,
+        methodology,
+        limitations: cards.events.limitations,
+      };
+    }
+    case 'cooldown':
+      return {
+        source: cards.cooldown.source,
+        methodology: cards.cooldown.methodology,
+        limitations: cards.cooldown.limitations,
+      };
+    case 'community-reports': {
+      const enabled = info.meta?.workerEnabled ?? info.status === 'live';
+      return {
+        source: enabled ? cards.communityReports.sourceWorker : cards.communityReports.sourceGithub,
+        methodology: enabled ? cards.communityReports.methodologyWorker : cards.communityReports.methodologyGithub,
+        limitations: cards.communityReports.limitations,
+      };
+    }
+  }
+}
 
 const STATUS: Record<DataTransparency['status'], string> = {
   live: 'border-peak/60 bg-peak/10 text-peak',
@@ -43,6 +96,7 @@ export function TransparencyNotice({ info, compact = false, className = '' }: Pr
   const statusClass = STATUS[info.status];
   const statusLabel = t.transparency.status[info.status];
   const linkable = info.sourceUrl.startsWith('https://');
+  const copy = localizedCopy(info, t);
 
   const fetched =
     info.lastFetchedAt === undefined || !Number.isFinite(info.lastFetchedAt)
@@ -81,11 +135,11 @@ export function TransparencyNotice({ info, compact = false, className = '' }: Pr
                 rel="noopener noreferrer"
                 className="inline break-words underline underline-offset-4 hover:text-gold"
               >
-                {info.source}
+                {copy.source}
                 <ExternalLink className="ml-1 inline size-3 align-[-1px]" aria-hidden />
               </a>
             ) : (
-              info.source
+              copy.source
             )}
           </dd>
         </div>
@@ -106,11 +160,11 @@ export function TransparencyNotice({ info, compact = false, className = '' }: Pr
       <div className={compact ? 'mt-2 space-y-1.5' : 'mt-3 space-y-2'}>
         <p className="max-w-prose [overflow-wrap:anywhere] text-xs text-dim">
           <span className="font-medium text-ink">{t.transparency.method} </span>
-          {info.methodology}
+          {copy.methodology}
         </p>
         <p className="max-w-prose [overflow-wrap:anywhere] text-xs text-faint">
           <span className="font-medium text-dim">{t.transparency.limitations} </span>
-          {info.limitations}
+          {copy.limitations}
         </p>
       </div>
     </section>

@@ -423,6 +423,37 @@ export interface Messages {
     staleEndNote: string;
     feedErrorDetail: string;
     feedEmptyDetail: string;
+    cards: {
+      ranking: {
+        sourceFeed: string;
+        sourceFallback: string;
+        methodology: string;
+        limitations: string;
+        feedEmptyPrefix: string;
+        feedFallbackPrefix: string;
+      };
+      events: {
+        source: string;
+        methodology: string;
+        limitations: string;
+        refreshFailed: string;
+        loadedCount: (count: number) => string;
+        staleFailed: string;
+        stalePending: string;
+      };
+      cooldown: {
+        source: string;
+        methodology: string;
+        limitations: string;
+      };
+      communityReports: {
+        sourceWorker: string;
+        sourceGithub: string;
+        methodologyWorker: string;
+        methodologyGithub: string;
+        limitations: string;
+      };
+    };
   };
 
   /** Anonymous community activity check-ins (unverified). */
@@ -532,6 +563,40 @@ export interface Messages {
     contactSuggestCommunity: string;
     contactOther: string;
     contactOtherDesc: string;
+    contactBullets: readonly [string, string, string, string, string];
+    contactPublicNotice: string;
+    methodologyBody: {
+      tiersHeading: string;
+      tiersP1: string;
+      tiersP2: string;
+      feedHeading: string;
+      feedP1: string;
+      feedP2: string;
+      tiesHeading: string;
+      tiesIntro: string;
+      limitsHeading: string;
+      limitsP1: string;
+      limitsP2: string;
+      cooldownHeading: string;
+      cooldownP1: string;
+      correctionsHeading: string;
+      correctionsP1: string;
+      contactPageLink: string;
+      githubIssuesLink: string;
+    };
+    aboutBody: {
+      independentHeading: string;
+      independentP1: string;
+      licenseHeading: string;
+      licenseP1: string;
+      licenseFileLink: string;
+      dataHeading: string;
+      dataP1: string;
+      dataP2: string;
+      privacyPolicyLink: string;
+      feedbackHeading: string;
+      feedbackP1: string;
+    };
     notFoundTitle: string;
     notFoundBody: (path: string) => string;
   };

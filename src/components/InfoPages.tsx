@@ -11,10 +11,9 @@ import { useMemo, useState } from 'react';
 import { ArrowLeft, ExternalLink, Search } from 'lucide-react';
 import type { Region, ScoredHotspot } from '../types';
 import type { FeedState } from '../hooks/useGoEvents';
-import { getHotspotContent } from '../data/hotspotContent';
-import { GUIDES, getGuide } from '../data/guides';
+import { useLocalizedGuides, useLocalizedHotspotContent } from '../data/localizedContent';
 import { formatClock, getUtcOffsetLabel } from '../lib/time';
-import { useI18n, type Locale } from '../i18n';
+import { rich, useI18n, type Locale } from '../i18n';
 import {
   aboutHref,
   contactHref,
@@ -107,7 +106,8 @@ interface DirectoryProps {
  * editorial overview, so the list is useful without opening every page.
  */
 export function HotspotsDirectoryPage({ ranked, now, favorites, onToggleFavorite }: DirectoryProps) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const { getContent } = useLocalizedHotspotContent(locale);
   const [query, setQuery] = useState('');
   const [region, setRegion] = useState<'All' | Region>('All');
 
@@ -168,7 +168,7 @@ export function HotspotsDirectoryPage({ ranked, now, favorites, onToggleFavorite
       <ul className="mt-4 divide-y divide-rule border-y border-rule">
         {filtered.map((scored) => {
           const { hotspot } = scored;
-          const editorial = getHotspotContent(hotspot.id);
+          const editorial = getContent(hotspot.id);
           const excerpt = editorial?.overview
             ? `${editorial.overview.slice(0, 220)}${editorial.overview.length > 220 ? '…' : ''}`
             : null;
@@ -193,7 +193,7 @@ export function HotspotsDirectoryPage({ ranked, now, favorites, onToggleFavorite
 
               <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
                 <StatusMark scored={scored} />
-                <span className="text-faint">{hotspot.region}</span>
+                <span className="text-faint">{t.list.regions[hotspot.region]}</span>
                 <span className="text-faint">{hotspot.timeZone}</span>
               </div>
 
@@ -228,8 +228,9 @@ export function HotspotsDirectoryPage({ ranked, now, favorites, onToggleFavorite
 /** Guide index, or one full article when a valid slug is passed. */
 export function GuidesPage({ slug }: { slug?: string }) {
   const { t, locale } = useI18n();
+  const { guides, getBySlug, localized } = useLocalizedGuides(locale);
   if (slug) {
-    const guide = getGuide(slug);
+    const guide = getBySlug(slug);
     if (!guide) {
       return (
         <article className="py-6">
@@ -251,11 +252,11 @@ export function GuidesPage({ slug }: { slug?: string }) {
       <header className="mt-4">
         <h1 className={pageTitle}>{t.pages.guidesTitle}</h1>
         <p className="mt-3 max-w-prose text-sm text-dim">{t.pages.guidesIntro}</p>
-        {locale !== 'en' && <p className="mt-1 text-xs text-faint">{t.spotGuide.englishContentNote}</p>}
+        {!localized && <p className="mt-1 text-xs text-faint">{t.spotGuide.englishContentNote}</p>}
       </header>
 
       <ul className="mt-6 divide-y divide-rule border-y border-rule">
-        {GUIDES.map((guide) => (
+        {guides.map((guide) => (
           <li key={guide.slug} className="py-4">
             <h2 className="condensed text-2xl leading-tight font-extrabold text-ink">
               <a href={guideHref(guide.slug)} className="hover:underline hover:underline-offset-4">
@@ -275,9 +276,10 @@ export function GuidesPage({ slug }: { slug?: string }) {
 
 function GuideArticleView({ slug }: { slug: string }) {
   const { t, locale } = useI18n();
-  const guide = getGuide(slug);
+  const { guides, getBySlug, localized } = useLocalizedGuides(locale);
+  const guide = getBySlug(slug);
   if (!guide) return null;
-  const related = GUIDES.filter((entry) => entry.slug !== guide.slug).slice(0, 3);
+  const related = guides.filter((entry) => entry.slug !== guide.slug).slice(0, 3);
 
   return (
     <article className="py-6">
@@ -288,7 +290,7 @@ function GuideArticleView({ slug }: { slug: string }) {
         <p className="mt-2 text-xs text-faint">
           {t.pages.minRead(guide.readingMinutes)} · {t.spotGuide.lastVerified(verifiedDate(guide.lastVerified, locale))}
         </p>
-        {locale !== 'en' && <p className="mt-1 text-xs text-faint">{t.spotGuide.englishContentNote}</p>}
+        {!localized && <p className="mt-1 text-xs text-faint">{t.spotGuide.englishContentNote}</p>}
       </header>
 
       <div className="mt-8 space-y-8">
@@ -352,7 +354,8 @@ const TIE_BREAK_KEYS = [
 ] as const;
 
 export function MethodologyPage({ feedStatus }: { feedStatus?: FeedState }) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
+  const m = t.pages.methodologyBody;
   const rankingStatus: NonNullable<ScoredHotspot['scheduleStatus']> =
     feedStatus?.status === 'ready' ? (feedStatus.events.length > 0 ? 'feed' : 'feed-empty') : 'fallback-weekly';
   const cards = [
@@ -368,55 +371,39 @@ export function MethodologyPage({ feedStatus }: { feedStatus?: FeedState }) {
       <header className="mt-4">
         <h1 className={pageTitle}>{t.pages.methodologyTitle}</h1>
         <p className="mt-3 max-w-prose text-sm leading-relaxed text-dim">{t.pages.methodologyIntro}</p>
-        {locale !== 'en' && <p className="mt-1 text-xs text-faint">{t.spotGuide.englishContentNote}</p>}
       </header>
 
       <section aria-labelledby="tiers-title" className="mt-8">
         <h2 id="tiers-title" className={sectionTitle}>
-          1. Ranking tiers
+          {m.tiersHeading}
         </h2>
         <div className="mt-2 space-y-3">
           <p className={prose}>
-            Each hotspot is classified by its own IANA time zone. <span className="font-semibold text-gold">Golden</span>{' '}
-            is 18:00–19:00 local, the hour that usually hosts Raid Hour and Spotlight Hour.{' '}
-            <span className="font-semibold text-peak">Peak</span> is 11:00–20:00 local outside that hour. Everything
-            else is <span className="font-semibold text-ink">Upcoming</span>.
+            {rich(m.tiersP1, {
+              golden: <span className="font-semibold text-gold">{t.status.golden}</span>,
+              peak: <span className="font-semibold text-peak">{t.status.peak}</span>,
+              upcoming: <span className="font-semibold text-ink">{t.status.upcoming}</span>,
+            })}
           </p>
-          <p className={prose}>
-            A verified scheduled event from the feed — Raid Hour, Spotlight Hour, Raid Day or Community Day — replaces
-            the generic estimate for that local date, and its real start and end times are used. A plain 18:00–19:00
-            window with no scheduled event is labelled as an estimate, never as a Raid Hour.
-          </p>
+          <p className={prose}>{m.tiersP2}</p>
         </div>
       </section>
 
       <section aria-labelledby="feed-title" className="mt-8">
         <h2 id="feed-title" className={sectionTitle}>
-          2. Event feed and weekly fallback
+          {m.feedHeading}
         </h2>
         <div className="mt-2 space-y-3">
-          <p className={prose}>
-            Event data comes from ScrapedDuck, an open JSON mirror of the Leek Duck community calendar. It is
-            unofficial and cached in the browser for 30 minutes. Local wall-clock times (no trailing Z) run at that
-            time in every zone in turn; UTC times (with Z) are one global instant.
-          </p>
-          <p className={prose}>
-            If the feed has loaded and lists no hourly event on a date, PokeNow does not invent one. If the feed is
-            unavailable, it falls back to the regular weekly rule: Raid Hour on Wednesday and Spotlight Hour on
-            Thursday, 18:00–19:00 local. That fallback can be wrong on a skipped or moved week, and the interface says
-            so.
-          </p>
+          <p className={prose}>{m.feedP1}</p>
+          <p className={prose}>{m.feedP2}</p>
         </div>
       </section>
 
       <section aria-labelledby="ties-title" className="mt-8">
         <h2 id="ties-title" className={sectionTitle}>
-          3. Tie-breaking order
+          {m.tiesHeading}
         </h2>
-        <p className={prose}>
-          Ties are resolved in this fixed order, from most to least important. The last rule is arbitrary on purpose:
-          it guarantees stable output for identical inputs.
-        </p>
+        <p className={prose}>{m.tiesIntro}</p>
         <ol className="mt-3 max-w-prose list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-dim">
           {TIE_BREAK_KEYS.map((key) => (
             <li key={key}>{t.why.tieReasons[key]}</li>
@@ -426,52 +413,43 @@ export function MethodologyPage({ feedStatus }: { feedStatus?: FeedState }) {
 
       <section aria-labelledby="limits-title" className="mt-8">
         <h2 id="limits-title" className={sectionTitle}>
-          4. What PokeNow does not measure
+          {m.limitsHeading}
         </h2>
         <div className="mt-2 space-y-3">
-          <p className={prose}>
-            PokeNow does not measure live player counts, raid lobby sizes, spawn activity, or Gym and PokéStop
-            locations. It has no access to the game’s servers. Every “best spot” is a planning suggestion from local
-            time, the community schedule and — if you set it — your cooldown state.
-          </p>
-          <p className={prose}>
-            A feed-confirmed event is a schedule fact, not proof that players are there right now. If a spot is quiet
-            when you arrive, check Campfire and the official announcements.
-          </p>
+          <p className={prose}>{m.limitsP1}</p>
+          <p className={prose}>{m.limitsP2}</p>
         </div>
       </section>
 
       <section aria-labelledby="cooldown-limits-title" className="mt-8">
         <h2 id="cooldown-limits-title" className={sectionTitle}>
-          5. Cooldown reference limits
+          {m.cooldownHeading}
         </h2>
-        <p className={prose}>
-          The distance cooldown table is an unofficial community compilation. The game operator has never published
-          one, sources disagree by several minutes in the mid-range, and it is not real-world travel time. It is not a
-          guarantee of account safety or Terms of Service compliance. Play legitimately — locally where you can, with
-          official Remote Raid Passes or Campfire — and follow the Pokémon GO Terms of Service.
-        </p>
+        <p className={prose}>{m.cooldownP1}</p>
       </section>
 
       <section aria-labelledby="corrections-title" className="mt-8">
         <h2 id="corrections-title" className={sectionTitle}>
-          6. Corrections
+          {m.correctionsHeading}
         </h2>
         <p className={prose}>
-          Spotted an outdated place, a time-zone mistake or a schedule problem? Use the{' '}
-          <a href={contactHref} className="font-medium text-ink underline underline-offset-4">
-            contact page
-          </a>{' '}
-          or open an issue at{' '}
-          <a
-            href={`${CONFIG.githubUrl}/issues/new/choose`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="font-medium text-ink underline underline-offset-4"
-          >
-            GitHub Issues
-          </a>
-          . Reports are reviewed by a maintainer; nothing is changed automatically.
+          {rich(m.correctionsP1, {
+            contact: (
+              <a href={contactHref} className="font-medium text-ink underline underline-offset-4">
+                {m.contactPageLink}
+              </a>
+            ),
+            issues: (
+              <a
+                href={`${CONFIG.githubUrl}/issues/new/choose`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-ink underline underline-offset-4"
+              >
+                {m.githubIssuesLink}
+              </a>
+            ),
+          })}
         </p>
       </section>
 
@@ -494,88 +472,84 @@ export function MethodologyPage({ feedStatus }: { feedStatus?: FeedState }) {
 /* ------------------------------------------------------------------ */
 
 export function AboutPage() {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
+  const a = t.pages.aboutBody;
+  const m = t.pages.methodologyBody;
   return (
     <article className="py-6">
       <Breadcrumb href={homeHref} label={t.pages.homeLink} />
       <header className="mt-4">
         <h1 className={pageTitle}>{t.pages.aboutTitle}</h1>
         <p className="mt-3 max-w-prose text-sm leading-relaxed text-dim">{t.pages.aboutIntro}</p>
-        {locale !== 'en' && <p className="mt-1 text-xs text-faint">{t.spotGuide.englishContentNote}</p>}
       </header>
 
       <section aria-labelledby="independent-title" className="mt-8">
         <h2 id="independent-title" className={sectionTitle}>
-          Independent and unofficial
+          {a.independentHeading}
         </h2>
-        <p className={`${prose} mt-2`}>
-          PokeNow is a fan-made project. It is not affiliated with, endorsed by or operated by Scopely, Nintendo, The
-          Pokémon Company or Niantic. Pokémon GO and all related names are trademarks of their respective owners. The
-          site does not provide or endorse location-changing tools, modified clients, account trading or any other
-          practice that violates the game’s Terms of Service.
-        </p>
+        <p className={`${prose} mt-2`}>{a.independentP1}</p>
       </section>
 
       <section aria-labelledby="license-title" className="mt-8">
         <h2 id="license-title" className={sectionTitle}>
-          Source-available, not open source
+          {a.licenseHeading}
         </h2>
         <p className={`${prose} mt-2`}>
-          The source is published under the PolyForm Noncommercial 1.0.0 licence. That makes it source-available: you
-          may read it and use it for noncommercial purposes under the licence terms, but it is not an open-source
-          licence. The repository’s{' '}
-          <a
-            href={`${CONFIG.githubUrl}/blob/main/LICENSE`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="font-medium text-ink underline underline-offset-4"
-          >
-            LICENSE file
-          </a>{' '}
-          is the authoritative text. Outside pull requests are not accepted; feedback arrives as issues.
+          {rich(a.licenseP1, {
+            license: (
+              <a
+                href={`${CONFIG.githubUrl}/blob/main/LICENSE`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-ink underline underline-offset-4"
+              >
+                {a.licenseFileLink}
+              </a>
+            ),
+          })}
         </p>
       </section>
 
       <section aria-labelledby="data-title" className="mt-8">
         <h2 id="data-title" className={sectionTitle}>
-          What the data is
+          {a.dataHeading}
         </h2>
         <div className={`${prose} mt-2 space-y-3`}>
+          <p>{a.dataP1}</p>
           <p>
-            Hotspots are public places and landmarks suggested by the community and reviewed by a maintainer. They are
-            reference points, not claims about Gym density, spawn rates or crowd levels. The event schedule comes from
-            an unofficial community mirror; official announcements always take precedence.
-          </p>
-          <p>
-            Nothing is sent to a PokeNow server. Pins, the selected language, the cooldown origin and the cached event
-            feed stay in your browser’s localStorage. See the{' '}
-            <a href="./privacy.html" className="font-medium text-ink underline underline-offset-4">
-              privacy policy
-            </a>
-            .
+            {rich(a.dataP2, {
+              privacy: (
+                <a href="./privacy.html" className="font-medium text-ink underline underline-offset-4">
+                  {a.privacyPolicyLink}
+                </a>
+              ),
+            })}
           </p>
         </div>
       </section>
 
       <section aria-labelledby="feedback-title" className="mt-8">
         <h2 id="feedback-title" className={sectionTitle}>
-          Feedback and corrections
+          {a.feedbackHeading}
         </h2>
         <p className={`${prose} mt-2`}>
-          Corrections and suggestions go through{' '}
-          <a href={contactHref} className="font-medium text-ink underline underline-offset-4">
-            the contact page
-          </a>{' '}
-          or the public issue tracker at{' '}
-          <a
-            href={`${CONFIG.githubUrl}/issues/new/choose`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="font-medium text-ink underline underline-offset-4"
-          >
-            GitHub Issues
-          </a>
-          . A maintainer reviews every report before anything is changed.
+          {rich(a.feedbackP1, {
+            contact: (
+              <a href={contactHref} className="font-medium text-ink underline underline-offset-4">
+                {m.contactPageLink}
+              </a>
+            ),
+            issues: (
+              <a
+                href={`${CONFIG.githubUrl}/issues/new/choose`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-ink underline underline-offset-4"
+              >
+                {m.githubIssuesLink}
+              </a>
+            ),
+          })}
         </p>
       </section>
 
@@ -620,7 +594,7 @@ export function AboutPage() {
 /* ------------------------------------------------------------------ */
 
 export function ContactPage() {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const issuesUrl = `${CONFIG.githubUrl}/issues/new/choose`;
   const linkClass = 'font-medium text-ink underline underline-offset-4 hover:text-gold';
 
@@ -630,7 +604,6 @@ export function ContactPage() {
       <header className="mt-4">
         <h1 className={pageTitle}>{t.pages.contactTitle}</h1>
         <p className="mt-3 max-w-prose text-sm leading-relaxed text-dim">{t.pages.contactIntro}</p>
-        {locale !== 'en' && <p className="mt-1 text-xs text-faint">{t.spotGuide.englishContentNote}</p>}
       </header>
 
       <section aria-labelledby="report-title" className="mt-8">
@@ -638,11 +611,9 @@ export function ContactPage() {
           {t.pages.contactWhatTitle}
         </h2>
         <ul className="mt-2 max-w-prose list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-dim">
-          <li>Hotspot coordinates that are wrong, outdated or point at a place the public cannot enter.</li>
-          <li>Access, transit or opening-hours changes on a place guide.</li>
-          <li>Event schedule problems: a missing, moved or skipped Raid Hour, Spotlight Hour or event window.</li>
-          <li>Translation problems on any page or label.</li>
-          <li>A public raid community that should be added to, or removed from, the directory.</li>
+          {t.pages.contactBullets.map((item, idx) => (
+            <li key={idx}>{item}</li>
+          ))}
         </ul>
       </section>
 
@@ -688,11 +659,7 @@ export function ContactPage() {
             </a>
           </li>
         </ul>
-        <p className="mt-3 max-w-prose text-xs leading-relaxed text-faint">
-          Reports are public. Do not include account credentials, personal data or anyone else’s private information.
-          PokeNow cannot help with account bans, lost items or in-game support requests; those belong with the game’s
-          official support channels.
-        </p>
+        <p className="mt-3 max-w-prose text-xs leading-relaxed text-faint">{t.pages.contactPublicNotice}</p>
       </section>
     </article>
   );

@@ -59,6 +59,7 @@ export function rankingTransparency(
           ? 'The event feed is unavailable, so Raid Hour and Spotlight Hour follow the regular weekly rule and may ' +
             'be wrong for weeks with a skipped or moved event. '
           : '') + LIMITATIONS_RANKING,
+    meta: { scheduleStatus },
   };
 }
 
@@ -90,6 +91,7 @@ export function eventsTransparency(feed: FeedTransparencyInput): DataTransparenc
       methodology:
         base.methodology +
         (feed.errorMessage ? ` The latest refresh failed (${feed.errorMessage}).` : ' The latest refresh failed.'),
+      meta: { refreshFailed: true, errorMessage: feed.errorMessage },
     };
   }
 
@@ -106,6 +108,7 @@ export function eventsTransparency(feed: FeedTransparencyInput): DataTransparenc
           ? ' A cached copy is shown because the latest refresh failed.'
           : ' A cached copy is shown while a refresh is pending.'
         : ''),
+    meta: { eventCount: feed.events.length, refreshFailed: Boolean(feed.refreshFailed) },
   };
 }
 
@@ -145,5 +148,6 @@ export function communityReportsTransparency(enabled: boolean): DataTransparency
       'date. Community links are not operated by PokeNow. Official announcements at ' +
       OFFICIAL_NEWS_URL +
       ' always take precedence over this site.',
+    meta: { workerEnabled: enabled },
   };
 }

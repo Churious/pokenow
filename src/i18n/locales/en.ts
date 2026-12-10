@@ -361,6 +361,48 @@ export const en: Messages = {
     staleEndNote: '. Times may be out of date.',
     feedErrorDetail: 'The feed request failed, so this is a network or upstream problem, not an empty calendar.',
     feedEmptyDetail: 'The feed loaded successfully and currently lists no upcoming events in this window.',
+    cards: {
+      ranking: {
+        sourceFeed: 'PokeNow ranking engine (IANA local time zones + community event feed)',
+        sourceFallback: 'PokeNow ranking engine (IANA local time zones + weekly event rule)',
+        methodology:
+          'Each hotspot is classified by its own IANA time zone: 11:00–20:00 local is the peak window and 18:00–19:00 is Golden Time. When the community feed confirms a Raid Hour, Spotlight Hour, Raid Day or Community Day for a local date, that real start/end window replaces the estimate. Ties are broken by arrival tier, scheduled-event relevance, shorter cooldown wait, distance from the last action and finally the stable hotspot id.',
+        limitations:
+          'PokeNow does not measure live player counts or server activity, so every recommendation is a planning estimate from clock times and the community schedule. A feed-confirmed event is a schedule fact, not proof that players are there now. Game events can be changed or cancelled by the operator.',
+        feedEmptyPrefix:
+          'The event feed loaded but lists no Raid Hour or Spotlight Hour for the coming days, so all Golden Time labels are local-time estimates.',
+        feedFallbackPrefix:
+          'The event feed is unavailable, so Raid Hour and Spotlight Hour follow the regular weekly rule and may be wrong for weeks with a skipped or moved event.',
+      },
+      events: {
+        source: 'ScrapedDuck community event feed (unofficial mirror of the Leek Duck calendar)',
+        methodology:
+          'Times are read from the ScrapedDuck community JSON feed. Local wall-clock times (no Z) run at that time in every time zone in turn; UTC times (with Z) are one global instant. Countdowns use each zone’s real UTC offset, including DST changes.',
+        limitations:
+          'Unofficial community data, not an official API. Event names and times can change after publication; local-time events start first in the east and end last in the west. The feed is cached for 30 minutes and may be stale or unavailable.',
+        refreshFailed: 'The latest refresh failed.',
+        loadedCount: (count) => `The last successful load returned ${count} ${count === 1 ? 'event' : 'events'}.`,
+        staleFailed: 'A cached copy is shown because the latest refresh failed.',
+        stalePending: 'A cached copy is shown while a refresh is pending.',
+      },
+      cooldown: {
+        source: 'Unofficial community-compiled distance cooldown table',
+        methodology:
+          'Wait times come from a widely circulated community chart, rounded into 10-minute bands with a two-hour cap. The planner adds the wait to the clock time and re-scores the hotspot at arrival.',
+        limitations:
+          'The game operator has never published a cooldown table and does not endorse these numbers. Community sources disagree by several minutes in the mid-range. Treat them as conservative planning hints, never as a guarantee about account safety or real-world travel time.',
+      },
+      communityReports: {
+        sourceWorker: 'PokeNow report form (Cloudflare Worker opens a GitHub issue)',
+        sourceGithub: 'GitHub issue forms (no in-site report form configured)',
+        methodologyWorker:
+          'Visitor submissions are rate-limited, checked with a Turnstile challenge, fenced as plain text and opened as a GitHub issue for a maintainer to review.',
+        methodologyGithub:
+          'Visitors submit corrections through the repository issue forms; a maintainer reviews every issue before anything is changed.',
+        limitations:
+          'Reports and community listings are reviewed, not automatically verified, and may be incomplete or out of date. Community links are not operated by PokeNow. Official announcements at pokemongo.com/news always take precedence over this site.',
+      },
+    },
   },
   checkins: {
     unverified: 'unverified',
@@ -469,6 +511,61 @@ export const en: Messages = {
     contactSuggestCommunity: 'Suggest a community',
     contactOther: 'Anything else',
     contactOtherDesc: 'Schedule issues, methodology questions or general feedback.',
+    contactBullets: [
+      'Hotspot coordinates that are wrong, outdated or point at a place the public cannot enter.',
+      'Access, transit or opening-hours changes on a place guide.',
+      'Event schedule problems: a missing, moved or skipped Raid Hour, Spotlight Hour or event window.',
+      'Translation problems on any page or label.',
+      'A public raid community that should be added to, or removed from, the directory.',
+    ],
+    contactPublicNotice:
+      'Reports are public. Do not include account credentials, personal data or anyone else’s private information. PokeNow cannot help with account bans, lost items or in-game support requests; those belong with the game’s official support channels.',
+    methodologyBody: {
+      tiersHeading: '1. Ranking tiers',
+      tiersP1:
+        'Each hotspot is classified by its own IANA time zone. {golden} is 18:00–19:00 local, the hour that usually hosts Raid Hour and Spotlight Hour. {peak} is 11:00–20:00 local outside that hour. Everything else is {upcoming}.',
+      tiersP2:
+        'A verified scheduled event from the feed — Raid Hour, Spotlight Hour, Raid Day or Community Day — replaces the generic estimate for that local date, and its real start and end times are used. A plain 18:00–19:00 window with no scheduled event is labelled as an estimate, never as a Raid Hour.',
+      feedHeading: '2. Event feed and weekly fallback',
+      feedP1:
+        'Event data comes from ScrapedDuck, an open JSON mirror of the Leek Duck community calendar. It is unofficial and cached in the browser for 30 minutes. Local wall-clock times (no trailing Z) run at that time in every zone in turn; UTC times (with Z) are one global instant.',
+      feedP2:
+        'If the feed has loaded and lists no hourly event on a date, PokeNow does not invent one. If the feed is unavailable, it falls back to the regular weekly rule: Raid Hour on Wednesday and Spotlight Hour on Thursday, 18:00–19:00 local. That fallback can be wrong on a skipped or moved week, and the interface says so.',
+      tiesHeading: '3. Tie-breaking order',
+      tiesIntro:
+        'Ties are resolved in this fixed order, from most to least important. The last rule is arbitrary on purpose: it guarantees stable output for identical inputs.',
+      limitsHeading: '4. What PokeNow does not measure',
+      limitsP1:
+        'PokeNow does not measure live player counts, raid lobby sizes, spawn activity, or Gym and PokéStop locations. It has no access to the game’s servers. Every “best spot” is a planning suggestion from local time, the community schedule and — if you set it — your cooldown state.',
+      limitsP2:
+        'A feed-confirmed event is a schedule fact, not proof that players are there right now. If a spot is quiet when you arrive, check Campfire and the official announcements.',
+      cooldownHeading: '5. Cooldown reference limits',
+      cooldownP1:
+        'The distance cooldown table is an unofficial community compilation. The game operator has never published one, sources disagree by several minutes in the mid-range, and it is not real-world travel time. It is not a guarantee of account safety or Terms of Service compliance. Play legitimately — locally where you can, with official Remote Raid Passes or Campfire — and follow the Pokémon GO Terms of Service.',
+      correctionsHeading: '6. Corrections',
+      correctionsP1:
+        'Spotted an outdated place, a time-zone mistake or a schedule problem? Use the {contact} or open an issue at {issues}. Reports are reviewed by a maintainer; nothing is changed automatically.',
+      contactPageLink: 'contact page',
+      githubIssuesLink: 'GitHub Issues',
+    },
+    aboutBody: {
+      independentHeading: 'Independent and unofficial',
+      independentP1:
+        'PokeNow is a fan-made project. It is not affiliated with, endorsed by or operated by Scopely, Nintendo, The Pokémon Company or Niantic. Pokémon GO and all related names are trademarks of their respective owners. The site does not provide or endorse location-changing tools, modified clients, account trading or any other practice that violates the game’s Terms of Service.',
+      licenseHeading: 'Source-available, not open source',
+      licenseP1:
+        'The source is published under the PolyForm Noncommercial 1.0.0 licence. That makes it source-available: you may read it and use it for noncommercial purposes under the licence terms, but it is not an open-source licence. The repository’s {license} is the authoritative text. Outside pull requests are not accepted; feedback arrives as issues.',
+      licenseFileLink: 'LICENSE file',
+      dataHeading: 'What the data is',
+      dataP1:
+        'Hotspots are public places and landmarks suggested by the community and reviewed by a maintainer. They are reference points, not claims about Gym density, spawn rates or crowd levels. The event schedule comes from an unofficial community mirror; official announcements always take precedence.',
+      dataP2:
+        'Nothing is sent to a PokeNow server. Pins, the selected language, the cooldown origin and the cached event feed stay in your browser’s localStorage. See the {privacy}.',
+      privacyPolicyLink: 'privacy policy',
+      feedbackHeading: 'Feedback and corrections',
+      feedbackP1:
+        'Corrections and suggestions go through {contact} or the public issue tracker at {issues}. A maintainer reviews every report before anything is changed.',
+    },
     notFoundTitle: 'This page was not found',
     notFoundBody: (path) =>
       `PokeNow could not find anything at ${path}. The address may be mistyped, or the page may have moved. Nothing was redirected.`,

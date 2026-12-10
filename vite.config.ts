@@ -189,6 +189,8 @@ export default defineConfig(({ mode }) => {
           ],
         },
         workbox: {
+          skipWaiting: true,
+          clientsClaim: true,
           globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
           // Link-preview images are for other sites' crawlers, not for offline use.
           globIgnores: ['og/**'],
