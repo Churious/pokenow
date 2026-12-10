@@ -361,6 +361,48 @@ export const zhTW: Messages = {
     staleEndNote: '。時間可能已過時。',
     feedErrorDetail: '資料來源請求失敗，因此這是網路或上游的問題，不是日曆沒有活動。',
     feedEmptyDetail: '資料來源已成功載入，但目前此範圍內沒有列出任何即將舉行的活動。',
+    cards: {
+      ranking: {
+        sourceFeed: 'PokeNow 排名引擎（IANA 當地時區＋社群活動資料來源）',
+        sourceFallback: 'PokeNow 排名引擎（IANA 當地時區＋每週活動規則）',
+        methodology:
+          '每個熱點依其自身的 IANA 時區分類：當地 11:00–20:00 是尖峰時段，18:00–19:00 是黃金時段。當社群資料來源確認某個當地日期有團體戰時間、聚焦時刻、團體戰日或社群日時，會以實際的開始／結束時段取代估計值。同分時依序比較：抵達時段等級、預定活動的相關性、較短的冷卻等待、與上次行動地點的距離，最後是穩定的熱點 ID。',
+        limitations:
+          'PokeNow 不會測量即時玩家數量或伺服器活動，因此每項推薦都是根據時鐘時間與社群日程做出的規劃估計。資料來源確認的活動是日程事實，不代表現在有人在現場。遊戲活動可能被營運方更改或取消。',
+        feedEmptyPrefix:
+          '活動資料來源已載入，但未來幾天沒有列出團體戰時間或聚焦時刻，因此所有黃金時段標示都是依當地時間推估。',
+        feedFallbackPrefix:
+          '活動資料來源無法使用，因此團體戰時間與聚焦時刻採用一般每週規則，在活動被跳過或改期的週次可能不正確。',
+      },
+      events: {
+        source: 'ScrapedDuck 社群活動資料來源（Leek Duck 行事曆的非官方鏡像）',
+        methodology:
+          '時間讀取自 ScrapedDuck 社群 JSON 資料來源。沒有 Z 的當地鐘面時間會在每個時區依序於同一鐘面時刻舉行；有 Z 的 UTC 時間則是同一個全球瞬間。倒數計時使用各時區實際的 UTC 偏移，包含日光節約時間的變化。',
+        limitations:
+          '這是非官方社群資料，不是官方 API。活動名稱與時間可能在發布後變動；當地時間活動由東邊先開始、西邊最後結束。資料來源會快取 30 分鐘，可能過舊或無法取得。',
+        refreshFailed: '最新一次更新失敗。',
+        loadedCount: (count) => `上次成功載入取得 ${count} 場活動。`,
+        staleFailed: '由於最新一次更新失敗，目前顯示快取版本。',
+        stalePending: '更新進行中，目前顯示快取版本。',
+      },
+      cooldown: {
+        source: '非官方社群彙整的距離冷卻表',
+        methodology:
+          '等待時間取自廣為流傳的社群圖表，四捨五入為 10 分鐘區間，上限兩小時。路線規劃器會把等待時間加到目前時刻，並在抵達時重新評分該熱點。',
+        limitations:
+          '遊戲營運方從未公布冷卻表，也不認可這些數字。中距離區間各社群來源會相差數分鐘。請把它們視為保守的規劃提示，而非帳號安全或實際交通時間的保證。',
+      },
+      communityReports: {
+        sourceWorker: 'PokeNow 回報表單（Cloudflare Worker 會建立 GitHub 問題單）',
+        sourceGithub: 'GitHub 問題表單（未設定站內回報表單）',
+        methodologyWorker:
+          '訪客提交的內容會經過頻率限制、Turnstile 驗證，並以純文字圍住後建立為 GitHub 問題單，由管理者審核。',
+        methodologyGithub:
+          '訪客透過儲存庫的問題表單提交更正，管理者會先審核每個問題單再進行變更。',
+        limitations:
+          '回報與社群登錄都經人工審核而非自動驗證，可能不完整或過時。社群連結並非由 PokeNow 營運。pokemongo.com/news 的官方公告永遠優先於本網站。',
+      },
+    },
   },
   checkins: {
     unverified: '未經確認',
@@ -470,6 +512,61 @@ export const zhTW: Messages = {
     contactSuggestCommunity: '推薦社群',
     contactOther: '其他任何事',
     contactOtherDesc: '日程問題、評分方法疑問或一般意見。',
+    contactBullets: [
+      '座標錯誤、過時，或指向公眾無法進入地點的熱點。',
+      '地點指南中的進出、交通或開放時間變更。',
+      '活動日程問題：缺少、改期或跳過的團體戰時間、聚焦時刻或活動時段。',
+      '任何頁面或標籤的翻譯問題。',
+      '應加入或應從目錄移除的公開團體戰社群。',
+    ],
+    contactPublicNotice:
+      '回報內容是公開的。請勿包含帳號憑證、個人資料或他人的私人資訊。PokeNow 無法協助帳號停權、物品遺失或遊戲內客服請求；這些請洽遊戲官方客服管道。',
+    methodologyBody: {
+      tiersHeading: '1. 排名等級',
+      tiersP1:
+        '每個熱點依其自身的 IANA 時區分類。{golden} 是當地 18:00–19:00，通常舉行團體戰時間與聚焦時刻的時段。{peak} 是該時段以外的當地 11:00–20:00。其餘都是 {upcoming}。',
+      tiersP2:
+        '資料來源中經確認的預定活動——團體戰時間、聚焦時刻、團體戰日或社群日——會取代該當地日期的一般估計，並使用實際的開始與結束時間。沒有預定活動的單純 18:00–19:00 時段會標示為估計，絕不會標示為團體戰時間。',
+      feedHeading: '2. 活動資料來源與每週備援',
+      feedP1:
+        '活動資料來自 ScrapedDuck，這是 Leek Duck 社群行事曆的公開 JSON 鏡像。它屬於非官方資料，並在瀏覽器中快取 30 分鐘。沒有結尾 Z 的當地鐘面時間會在各時區依序於該時刻舉行；有 Z 的 UTC 時間則是同一個全球瞬間。',
+      feedP2:
+        '如果資料來源已載入，但某個日期沒有列出任何每小時活動，PokeNow 不會自行編造。如果資料來源無法使用，則退回一般每週規則：週三團體戰時間、週四聚焦時刻，當地 18:00–19:00。在活動被跳過或改期的週次，這個備援可能錯誤，介面也會說明。',
+      tiesHeading: '3. 同分處理順序',
+      tiesIntro:
+        '同分會依下列固定順序解決，由最重要到最不重要。最後一條規則刻意任意，用來確保相同輸入永遠得到穩定輸出。',
+      limitsHeading: '4. PokeNow 不測量什麼',
+      limitsP1:
+        'PokeNow 不測量即時玩家數、團體戰大廳人數、出現活動，也不提供道館與寶可補給站位置。它無法存取遊戲伺服器。每個「最佳地點」都是根據當地時間、社群日程，以及你設定後的冷卻狀態所做的規劃建議。',
+      limitsP2:
+        '資料來源確認的活動是日程事實，不代表現在有人在現場。如果抵達時現場冷清，請查看 Campfire 與官方公告。',
+      cooldownHeading: '5. 冷卻參考值的限制',
+      cooldownP1:
+        '距離冷卻表是非官方社群彙整。遊戲營運方從未公布，中距離區間各來源相差數分鐘，也不是實際交通時間。它不保證帳號安全或符合服務條款。請盡可能在地遊玩，使用官方遠距團體戰入場券或 Campfire，並遵守 Pokémon GO 服務條款。',
+      correctionsHeading: '6. 更正',
+      correctionsP1:
+        '發現過時地點、時區錯誤或日程問題嗎？請使用{contact}，或在{issues}開啟問題單。回報由管理者審核，不會自動變更任何內容。',
+      contactPageLink: '聯絡頁面',
+      githubIssuesLink: 'GitHub 問題單',
+    },
+    aboutBody: {
+      independentHeading: '獨立且非官方',
+      independentP1:
+        'PokeNow 是粉絲製作的專案，與 Scopely、Nintendo、The Pokémon Company 或 Niantic 沒有隸屬、背書或營運關係。Pokémon GO 及相關名稱是各權利人的商標。本網站不提供也不鼓勵更改位置的工具、修改版用戶端、帳號買賣或任何違反遊戲服務條款的行為。',
+      licenseHeading: '原始碼公開，但不是開源',
+      licenseP1:
+        '原始碼依 PolyForm Noncommercial 1.0.0 授權條款發布。這使它成為「原始碼公開」（source-available）：你可以閱讀，並在授權條款下用於非商業目的，但它不是開源授權。具權威性的條文是儲存庫中的{license}。我們不接受外部拉取請求；意見會以問題單形式收到。',
+      licenseFileLink: 'LICENSE 檔案',
+      dataHeading: '資料是什麼',
+      dataP1:
+        '熱點是由社群建議、管理者審核的公共場所與地標。它們是參考點，不代表道館密度、出現率或人潮程度。活動日程來自非官方社群鏡像；官方公告永遠優先。',
+      dataP2:
+        '不會傳送任何內容到 PokeNow 伺服器。釘選、所選語言、冷卻起點與快取的活動資料來源都留在瀏覽器的 localStorage。詳見{privacy}。',
+      privacyPolicyLink: '隱私權政策',
+      feedbackHeading: '意見與更正',
+      feedbackP1:
+        '更正與建議請透過{contact}或公開問題追蹤器{issues}提出。管理者會審核每則回報後才進行變更。',
+    },
     notFoundTitle: '找不到這個頁面',
     notFoundBody: (path) =>
       `PokeNow 在 ${path} 找不到任何內容。網址可能輸入錯誤，或頁面已經搬移。沒有任何重新導向。`,
