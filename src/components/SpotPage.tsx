@@ -9,7 +9,7 @@ import { nextGoldenWindowAt, type EventTiming } from '../lib/events';
 import { homeHref, methodologyHref, spotHref } from '../lib/routes';
 import { RAID_HOUR_WEEKDAY, SPOTLIGHT_WEEKDAY } from '../lib/scoring';
 import { nextEventAt, type GoEvent } from '../lib/schedule';
-import { getHotspotContent } from '../data/hotspotContent';
+import { useLocalizedHotspotContent } from '../data/localizedContent';
 import { useI18n } from '../i18n';
 import { CONFIG } from '../config';
 import { campfireHref } from '../lib/platform';
@@ -81,11 +81,13 @@ export function SpotPage({
   feed?: FeedState;
 }) {
   const { t, dur, weekday, locale } = useI18n();
+  const { getContent, getSpotNote, localized } = useLocalizedHotspotContent(locale);
   const scored = ranked.find((s) => s.hotspot.id === spot.id);
   if (!scored) return null;
   const { clock } = scored;
 
-  const editorial = getHotspotContent(spot.id);
+  const editorial = getContent(spot.id);
+  const localizedNote = getSpotNote(spot.id, spot.note);
   const eventList = feed?.status === 'ready' ? feed.events : feedEvents;
   const zone = visitorZone ?? visitorTimeZone();
 
@@ -140,7 +142,7 @@ export function SpotPage({
             <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
               <StatusMark scored={scored} />
             </div>
-            {spot.note && <p className="mt-3 text-sm text-dim">{spot.note}</p>}
+            {localizedNote && <p className="mt-3 text-sm text-dim">{localizedNote}</p>}
 
             <div className="mt-5 flex flex-wrap items-center gap-3">
               <code className="font-sans text-lg font-semibold text-ink select-all">{formatCoords(spot)}</code>
@@ -185,7 +187,7 @@ export function SpotPage({
             <h2 id="editorial-title" className="semi-condensed text-lg font-bold text-ink">
               {t.spotGuide.title}
             </h2>
-            {locale !== 'en' && <p className="mt-1 text-xs text-faint">{t.spotGuide.englishContentNote}</p>}
+            {!localized && <p className="mt-1 text-xs text-faint">{t.spotGuide.englishContentNote}</p>}
             <p className="mt-3 max-w-prose text-sm leading-relaxed text-dim">{editorial.overview}</p>
 
             {editorial.selectionReason && (

@@ -369,6 +369,57 @@ export const de: Messages = {
       'Die Feed-Anfrage ist fehlgeschlagen; das ist ein Netzwerk- oder Quelle-Problem, kein leerer Kalender.',
     feedEmptyDetail:
       'Der Feed wurde erfolgreich geladen und enthält derzeit keine kommenden Events in diesem Zeitraum.',
+    cards: {
+      ranking: {
+        sourceFeed:
+          'PokeNow-Ranking-Engine (lokale IANA-Zeitzonen + Community-Event-Feed)',
+        sourceFallback:
+          'PokeNow-Ranking-Engine (lokale IANA-Zeitzonen + wöchentliche Event-Regel)',
+        methodology:
+          'Jeder Spot wird nach seiner eigenen IANA-Zeitzone eingeordnet: 11:00–20:00 Ortszeit ist das Stoßzeit-Fenster, 18:00–19:00 die Goldene Stunde. Bestätigt der Community-Feed für ein lokales Datum eine Raid-Stunde, Rampenlicht-Stunde, einen Raid-Tag oder Community Day, ersetzt dessen echtes Start- und Endfenster die Schätzung. Bei Gleichstand entscheiden Ankunftsstufe, Relevanz eines geplanten Events, kürzere Cooldown-Wartezeit, Entfernung zur letzten Aktion und zuletzt die stabile Spot-ID.',
+        limitations:
+          'PokeNow misst weder Live-Spielerzahlen noch Serveraktivität; jede Empfehlung ist eine Planungsschätzung aus Uhrzeiten und dem Community-Kalender. Ein vom Feed bestätigtes Event ist ein Kalenderfakt, kein Beweis, dass gerade Spieler vor Ort sind. Spiele-Events können vom Betreiber geändert oder abgesagt werden.',
+        feedEmptyPrefix:
+          'Der Event-Feed wurde geladen, listet aber für die kommenden Tage keine Raid-Stunde und keine Rampenlicht-Stunde; alle Markierungen der Goldenen Stunde sind daher Schätzungen nach Ortszeit.',
+        feedFallbackPrefix:
+          'Der Event-Feed ist nicht verfügbar; Raid-Stunde und Rampenlicht-Stunde folgen der regulären Wochenregel und können in Wochen mit verschobenem oder ausgefallenem Event falsch sein.',
+      },
+      events: {
+        source:
+          'ScrapedDuck-Community-Event-Feed (inoffizieller Spiegel des Leek-Duck-Kalenders)',
+        methodology:
+          'Die Zeiten werden aus dem Community-JSON-Feed von ScrapedDuck gelesen. Lokale Uhrzeiten (ohne Z) laufen nacheinander in jeder Zeitzone zu dieser Uhrzeit; UTC-Zeiten (mit Z) sind ein einziger globaler Zeitpunkt. Countdowns nutzen den echten UTC-Versatz jeder Zone, einschließlich Sommerzeitwechseln.',
+        limitations:
+          'Inoffizielle Community-Daten, keine offizielle API. Eventnamen und -zeiten können sich nach der Veröffentlichung ändern; lokale Events beginnen zuerst im Osten und enden zuletzt im Westen. Der Feed wird 30 Minuten im Browser zwischengespeichert und kann veraltet oder nicht verfügbar sein.',
+        refreshFailed: 'Die letzte Aktualisierung ist fehlgeschlagen.',
+        loadedCount: (count) =>
+          `Der letzte erfolgreiche Abruf lieferte ${count} Event${count === 1 ? '' : 's'}.`,
+        staleFailed:
+          'Eine zwischengespeicherte Kopie wird angezeigt, weil die letzte Aktualisierung fehlgeschlagen ist.',
+        stalePending:
+          'Eine zwischengespeicherte Kopie wird angezeigt, während eine Aktualisierung aussteht.',
+      },
+      cooldown: {
+        source:
+          'Inoffizielle, von der Community zusammengestellte Distanz-Cooldown-Tabelle',
+        methodology:
+          'Die Wartezeiten stammen aus einer weit verbreiteten Community-Tabelle, gerundet in 10-Minuten-Stufen mit einer Obergrenze von zwei Stunden. Der Planer addiert die Wartezeit zur Uhrzeit und bewertet den Spot bei Ankunft neu.',
+        limitations:
+          'Der Spielebetreiber hat nie eine Cooldown-Tabelle veröffentlicht und unterstützt diese Zahlen nicht. Community-Quellen weichen im mittleren Bereich um mehrere Minuten voneinander ab. Behandle sie als vorsichtige Planungshinweise, niemals als Garantie für Kontosicherheit oder reale Reisezeit.',
+      },
+      communityReports: {
+        sourceWorker:
+          'PokeNow-Meldeformular (ein Cloudflare Worker öffnet ein GitHub-Issue)',
+        sourceGithub:
+          'GitHub-Issue-Formulare (kein Meldeformular auf der Seite eingerichtet)',
+        methodologyWorker:
+          'Besucher-Einsendungen werden ratenbegrenzt, per Turnstile-Prüfung verifiziert, als reiner Text eingefasst und als GitHub-Issue zur Prüfung durch einen Betreuer geöffnet.',
+        methodologyGithub:
+          'Besucher reichen Korrekturen über die Issue-Formulare des Repositorys ein; ein Betreuer prüft jedes Issue, bevor etwas geändert wird.',
+        limitations:
+          'Meldungen und Community-Einträge werden geprüft, nicht automatisch verifiziert, und können unvollständig oder veraltet sein. Community-Links werden nicht von PokeNow betrieben. Offizielle Ankündigungen auf pokemongo.com/news haben immer Vorrang vor dieser Seite.',
+      },
+    },
   },
   checkins: {
     unverified: 'ungeprüft',
@@ -488,6 +539,61 @@ export const de: Messages = {
     contactOther: 'Alles andere',
     contactOtherDesc:
       'Probleme mit dem Kalender, Fragen zur Methodik oder allgemeines Feedback.',
+    contactBullets: [
+      'Spot-Koordinaten, die falsch oder veraltet sind oder auf einen Ort zeigen, den die Öffentlichkeit nicht betreten kann.',
+      'Änderungen bei Zugang, Nahverkehr oder Öffnungszeiten in einem Ortsleitfaden.',
+      'Probleme mit dem Event-Kalender: eine fehlende, verschobene oder ausgefallene Raid-Stunde, Rampenlicht-Stunde oder ein fehlendes Event-Fenster.',
+      'Übersetzungsprobleme auf einer Seite oder einer Beschriftung.',
+      'Eine öffentliche Raid-Community, die in das Verzeichnis aufgenommen oder daraus entfernt werden sollte.',
+    ],
+    contactPublicNotice:
+      'Meldungen sind öffentlich. Gib keine Zugangsdaten, personenbezogenen Daten oder privaten Informationen anderer Personen an. PokeNow kann bei Kontosperren, verlorenen Gegenständen oder Support-Anfragen im Spiel nicht helfen; wende dich dafür an die offiziellen Support-Kanäle des Spiels.',
+    methodologyBody: {
+      tiersHeading: '1. Ranking-Stufen',
+      tiersP1:
+        'Jeder Spot wird nach seiner eigenen IANA-Zeitzone eingeordnet. {golden} ist 18:00–19:00 Ortszeit, die Stunde, in der meist Raid-Stunde und Rampenlicht-Stunde stattfinden. {peak} ist 11:00–20:00 Ortszeit außerhalb dieser Stunde. Alles andere ist {upcoming}.',
+      tiersP2:
+        'Ein vom Feed bestätigtes geplantes Event – Raid-Stunde, Rampenlicht-Stunde, Raid-Tag oder Community Day – ersetzt die allgemeine Schätzung für dieses lokale Datum, und es werden seine echten Start- und Endzeiten verwendet. Ein einfaches Fenster 18:00–19:00 ohne geplantes Event wird als Schätzung gekennzeichnet, nie als Raid-Stunde.',
+      feedHeading: '2. Event-Feed und wöchentlicher Ersatz',
+      feedP1:
+        'Die Event-Daten stammen von ScrapedDuck, einem offenen JSON-Spiegel des Leek-Duck-Community-Kalenders. Er ist inoffiziell und wird 30 Minuten im Browser zwischengespeichert. Lokale Uhrzeiten (ohne abschließendes Z) laufen nacheinander in jeder Zone zu dieser Uhrzeit; UTC-Zeiten (mit Z) sind ein einziger globaler Zeitpunkt.',
+      feedP2:
+        'Wenn der Feed geladen wurde und für ein Datum kein stündliches Event listet, erfindet PokeNow keins. Ist der Feed nicht verfügbar, greift die reguläre Wochenregel: Raid-Stunde am Mittwoch und Rampenlicht-Stunde am Donnerstag, 18:00–19:00 Ortszeit. Dieser Ersatz kann in einer verschobenen oder ausgefallenen Woche falsch sein, und die Oberfläche weist darauf hin.',
+      tiesHeading: '3. Reihenfolge bei Gleichstand',
+      tiesIntro:
+        'Gleichstände werden in dieser festen Reihenfolge aufgelöst, vom wichtigsten zum unwichtigsten Kriterium. Die letzte Regel ist absichtlich willkürlich: Sie garantiert eine stabile Ausgabe bei identischen Eingaben.',
+      limitsHeading: '4. Was PokeNow nicht misst',
+      limitsP1:
+        'PokeNow misst weder Live-Spielerzahlen noch Größen von Raid-Lobbys, Spawn-Aktivität oder die Standorte von Arenen und PokéStops. Es hat keinen Zugriff auf die Spielserver. Jeder „beste Spot“ ist ein Planungsvorschlag aus Ortszeit, Community-Kalender und – falls von dir angegeben – deinem Cooldown-Status.',
+      limitsP2:
+        'Ein vom Feed bestätigtes Event ist ein Kalenderfakt, kein Beweis, dass gerade Spieler dort sind. Wenn ein Spot bei deiner Ankunft ruhig ist, prüfe Campfire und die offiziellen Ankündigungen.',
+      cooldownHeading: '5. Grenzen der Cooldown-Referenz',
+      cooldownP1:
+        'Die Distanz-Cooldown-Tabelle ist eine inoffizielle Zusammenstellung der Community. Der Spielebetreiber hat nie eine veröffentlicht, die Quellen weichen im mittleren Bereich um mehrere Minuten ab, und sie entspricht nicht der realen Reisezeit. Sie ist keine Garantie für Kontosicherheit oder die Einhaltung der Nutzungsbedingungen. Spiele fair – lokal, wo du kannst, mit offiziellen Fernraid-Pässen oder Campfire – und beachte die Nutzungsbedingungen von Pokémon GO.',
+      correctionsHeading: '6. Korrekturen',
+      correctionsP1:
+        'Einen veralteten Ort, einen Zeitzonenfehler oder ein Kalenderproblem entdeckt? Nutze die {contact} oder öffne ein Issue unter {issues}. Meldungen werden von einem Betreuer geprüft; nichts wird automatisch geändert.',
+      contactPageLink: 'Kontaktseite',
+      githubIssuesLink: 'GitHub-Issues',
+    },
+    aboutBody: {
+      independentHeading: 'Unabhängig und inoffiziell',
+      independentP1:
+        'PokeNow ist ein Fan-Projekt. Es ist nicht mit Scopely, Nintendo, The Pokémon Company oder Niantic verbunden, wird von ihnen nicht unterstützt und nicht betrieben. Pokémon GO und alle zugehörigen Namen sind Marken ihrer jeweiligen Inhaber. Die Seite bietet keine Werkzeuge zur Standortänderung, modifizierte Clients, Kontohandel oder andere Praktiken an, die gegen die Nutzungsbedingungen des Spiels verstoßen, und unterstützt sie nicht.',
+      licenseHeading: 'Quelloffen verfügbar, nicht Open Source',
+      licenseP1:
+        'Der Quellcode wird unter der Lizenz PolyForm Noncommercial 1.0.0 veröffentlicht. Das macht ihn „source-available“: Du darfst ihn lesen und gemäß den Lizenzbedingungen für nichtkommerzielle Zwecke nutzen, aber es ist keine Open-Source-Lizenz. Die {license} des Repositorys ist der maßgebliche Text. Externe Pull Requests werden nicht angenommen; Feedback kommt als Issue.',
+      licenseFileLink: 'LICENSE-Datei',
+      dataHeading: 'Was die Daten sind',
+      dataP1:
+        'Spots sind öffentliche Orte und Wahrzeichen, die von der Community vorgeschlagen und von einem Betreuer geprüft werden. Sie sind Orientierungspunkte, keine Aussagen über Arena-Dichte, Spawn-Raten oder Menschenmengen. Der Event-Kalender stammt aus einem inoffiziellen Community-Spiegel; offizielle Ankündigungen haben immer Vorrang.',
+      dataP2:
+        'Es wird nichts an einen PokeNow-Server gesendet. Pins, die gewählte Sprache, der Cooldown-Ausgangspunkt und der zwischengespeicherte Event-Feed bleiben im localStorage deines Browsers. Siehe die {privacy}.',
+      privacyPolicyLink: 'Datenschutzerklärung',
+      feedbackHeading: 'Feedback und Korrekturen',
+      feedbackP1:
+        'Korrekturen und Vorschläge gehen über die {contact} oder den öffentlichen Issue-Tracker unter {issues}. Ein Betreuer prüft jede Meldung, bevor etwas geändert wird.',
+    },
     notFoundTitle: 'Diese Seite wurde nicht gefunden',
     notFoundBody: (path) =>
       `PokeNow konnte unter ${path} nichts finden. Die Adresse ist vielleicht falsch geschrieben oder die Seite wurde verschoben. Es wurde nichts weitergeleitet.`,

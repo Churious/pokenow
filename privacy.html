@@ -14,7 +14,7 @@
   </head>
   <body class="bg-[#0B1120]">
     <main class="mx-auto max-w-2xl px-4 py-10 text-ink">
-      <nav aria-label="PokeNow" class="flex flex-wrap gap-x-4 gap-y-2 text-sm text-dim">
+      <nav aria-label="PokeNow" class="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-dim">
         <a href="./" class="underline underline-offset-4 hover:text-ink">PokeNow home</a>
         <a href="./hotspots" class="underline underline-offset-4 hover:text-ink">Hotspots</a>
         <a href="./events" class="underline underline-offset-4 hover:text-ink">Events</a>
@@ -23,276 +23,611 @@
         <a href="./about" class="underline underline-offset-4 hover:text-ink">About</a>
         <a href="./methodology" class="underline underline-offset-4 hover:text-ink">Methodology</a>
         <a href="./contact" class="underline underline-offset-4 hover:text-ink">Contact</a>
+        <div
+          role="group"
+          aria-label="Language / 언어"
+          class="ml-auto inline-flex overflow-hidden rounded-full border border-white/15"
+        >
+          <button
+            type="button"
+            data-lang="en"
+            aria-pressed="true"
+            lang="en"
+            class="px-3 py-1 text-xs font-semibold text-ink transition-colors hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink aria-pressed:bg-white/10 aria-pressed:text-ink"
+          >
+            EN
+          </button>
+          <button
+            type="button"
+            data-lang="ko"
+            aria-pressed="false"
+            lang="ko"
+            class="border-l border-white/15 px-3 py-1 text-xs font-semibold text-dim transition-colors hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink aria-pressed:bg-white/10 aria-pressed:text-ink"
+          >
+            한국어
+          </button>
+        </div>
       </nav>
 
-      <h1 class="condensed mt-6 text-5xl font-black">Privacy policy</h1>
-      <p class="mt-2 text-sm text-dim">Last updated December 9, 2026</p>
+      <div id="privacy-en">
+        <h1 class="condensed mt-6 text-5xl font-black">Privacy policy</h1>
+        <p class="mt-2 text-sm text-dim">Last updated December 9, 2026</p>
 
-      <div class="mt-8 space-y-8 leading-relaxed text-dim [&_a]:text-ink [&_a]:underline [&_a]:underline-offset-4 [&_h2]:semi-condensed [&_h2]:mb-2 [&_h2]:text-xl [&_h2]:font-bold [&_h2]:text-ink [&_h3]:mb-1 [&_h3]:mt-4 [&_h3]:text-sm [&_h3]:font-bold [&_h3]:text-ink [&_code]:text-ink [&_table]:w-full [&_table]:border-collapse [&_table]:text-sm [&_td]:border-t [&_td]:border-white/10 [&_td]:py-2 [&_td]:pr-3 [&_td]:align-top [&_th]:border-b [&_th]:border-white/20 [&_th]:py-2 [&_th]:pr-3 [&_th]:text-left [&_th]:font-semibold [&_th]:text-ink">
-        <section>
-          <h2>Who we are</h2>
-          <p>
-            PokeNow is a free, fan-made website (source code published on GitHub) that shows the local time at popular
-            raid hotspots and suggests where raids are likely to be busy. It has no user accounts, no login and no
-            server of its own beyond the small report Worker described below; the site itself is static files hosted
-            on GitHub Pages.
-          </p>
-        </section>
+        <div class="mt-8 space-y-8 leading-relaxed text-dim [&_a]:text-ink [&_a]:underline [&_a]:underline-offset-4 [&_h2]:semi-condensed [&_h2]:mb-2 [&_h2]:text-xl [&_h2]:font-bold [&_h2]:text-ink [&_h3]:mb-1 [&_h3]:mt-4 [&_h3]:text-sm [&_h3]:font-bold [&_h3]:text-ink [&_code]:text-ink [&_table]:w-full [&_table]:border-collapse [&_table]:text-sm [&_td]:border-t [&_td]:border-white/10 [&_td]:py-2 [&_td]:pr-3 [&_td]:align-top [&_th]:border-b [&_th]:border-white/20 [&_th]:py-2 [&_th]:pr-3 [&_th]:text-left [&_th]:font-semibold [&_th]:text-ink">
+          <section>
+            <h2>Who we are</h2>
+            <p>
+              PokeNow is a free, fan-made website (source code published on GitHub) that shows the local time at popular
+              raid hotspots and suggests where raids are likely to be busy. It has no user accounts, no login and no
+              server of its own beyond the small report Worker described below; the site itself is static files hosted
+              on GitHub Pages.
+            </p>
+          </section>
 
-        <section>
-          <h2>What stays on your device</h2>
-          <p>
-            PokeNow saves a few settings in your browser so the page remembers them between visits. All of these keys
-            are written by this site only, and none of them is ever sent to us:
-          </p>
-          <div class="mt-3 overflow-x-auto">
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Key</th>
-                <th scope="col">Storage</th>
-                <th scope="col">Purpose</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><code>pokenow:travel</code></td>
-                <td>localStorage</td>
-                <td>Your cooldown settings: the place and time of your last in-game action.</td>
-              </tr>
-              <tr>
-                <td><code>pokenow:favorites</code></td>
-                <td>localStorage</td>
-                <td>The hotspots you pinned, so they stay at the top of the list.</td>
-              </tr>
-              <tr>
-                <td><code>pokenow:lang</code></td>
-                <td>localStorage</td>
-                <td>Your chosen interface language, or the language you picked once so the site stops guessing.</td>
-              </tr>
-              <tr>
-                <td><code>pokenow:events</code></td>
-                <td>localStorage</td>
-                <td>
-                  A cached copy of the public event schedule, so it appears instantly on the next visit and offline.
-                </td>
-              </tr>
-              <tr>
-                <td><code>pokenow:install-note</code></td>
-                <td>localStorage</td>
-                <td>
-                  Whether the “install this app” bar was dismissed or the app is already installed, so it is not shown
-                  again.
-                </td>
-              </tr>
-              <tr>
-                <td><code>pokenow:support-note</code></td>
-                <td>localStorage</td>
-                <td>When you closed the ad-blocker note, so it stays hidden for a week.</td>
-              </tr>
-              <tr>
-                <td><code>pokenow:support-asked</code></td>
-                <td>localStorage</td>
-                <td>That an ad blocker was seen before, so a later visit without one can say thank you once.</td>
-              </tr>
-              <tr>
-                <td><code>pokenow:tag-vote:*</code></td>
-                <td>localStorage</td>
-                <td>
-                  A 15-minute local cooldown per hotspot and tag after a community activity check-in, so one device
-                  cannot vote in a loop. The timestamp never leaves your browser.
-                </td>
-              </tr>
-              <tr>
-                <td><code>pokenow:anchor-dismissed</code></td>
-                <td>sessionStorage</td>
-                <td>
-                  Whether you closed the bottom anchor ad during this visit. Only written when the site operator has
-                  enabled that ad format; the value disappears when the tab closes.
-                </td>
-              </tr>
-            </tbody>
-          </table>
-          </div>
-          <p class="mt-2">
-            These values never leave your browser and are not sent to us. You can delete them at any time by clearing
-            this site’s data in your browser settings; the site then simply starts from its defaults.
-          </p>
-          <p class="mt-2">
-            When ads are active, the site also checks in your browser whether an ad blocker is hiding them. That check
-            compares the AdSense script and a hidden test element against your browser’s own filters; the result is
-            stored only as the two keys above and is never transmitted.
-          </p>
-        </section>
+          <section>
+            <h2>What stays on your device</h2>
+            <p>
+              PokeNow saves a few settings in your browser so the page remembers them between visits. All of these keys
+              are written by this site only, and none of them is ever sent to us:
+            </p>
+            <div class="mt-3 overflow-x-auto">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Key</th>
+                  <th scope="col">Storage</th>
+                  <th scope="col">Purpose</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>pokenow:travel</code></td>
+                  <td>localStorage</td>
+                  <td>Your cooldown settings: the place and time of your last in-game action.</td>
+                </tr>
+                <tr>
+                  <td><code>pokenow:favorites</code></td>
+                  <td>localStorage</td>
+                  <td>The hotspots you pinned, so they stay at the top of the list.</td>
+                </tr>
+                <tr>
+                  <td><code>pokenow:lang</code></td>
+                  <td>localStorage</td>
+                  <td>Your chosen interface language, or the language you picked once so the site stops guessing.</td>
+                </tr>
+                <tr>
+                  <td><code>pokenow:events</code></td>
+                  <td>localStorage</td>
+                  <td>
+                    A cached copy of the public event schedule, so it appears instantly on the next visit and offline.
+                  </td>
+                </tr>
+                <tr>
+                  <td><code>pokenow:install-note</code></td>
+                  <td>localStorage</td>
+                  <td>
+                    Whether the “install this app” bar was dismissed or the app is already installed, so it is not shown
+                    again.
+                  </td>
+                </tr>
+                <tr>
+                  <td><code>pokenow:support-note</code></td>
+                  <td>localStorage</td>
+                  <td>When you closed the ad-blocker note, so it stays hidden for a week.</td>
+                </tr>
+                <tr>
+                  <td><code>pokenow:support-asked</code></td>
+                  <td>localStorage</td>
+                  <td>That an ad blocker was seen before, so a later visit without one can say thank you once.</td>
+                </tr>
+                <tr>
+                  <td><code>pokenow:tag-vote:*</code></td>
+                  <td>localStorage</td>
+                  <td>
+                    A 15-minute local cooldown per hotspot and tag after a community activity check-in, so one device
+                    cannot vote in a loop. The timestamp never leaves your browser.
+                  </td>
+                </tr>
+                <tr>
+                  <td><code>pokenow:anchor-dismissed</code></td>
+                  <td>sessionStorage</td>
+                  <td>
+                    Whether you closed the bottom anchor ad during this visit. Only written when the site operator has
+                    enabled that ad format; the value disappears when the tab closes.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+            </div>
+            <p class="mt-2">
+              These values never leave your browser and are not sent to us. You can delete them at any time by clearing
+              this site’s data in your browser settings; the site then simply starts from its defaults.
+            </p>
+            <p class="mt-2">
+              When ads are active, the site also checks in your browser whether an ad blocker is hiding them. That check
+              compares the AdSense script and a hidden test element against your browser’s own filters; the result is
+              stored only as the two keys above and is never transmitted.
+            </p>
+          </section>
 
-        <section>
-          <h2>Requests the site makes to other services</h2>
-          <p>
-            PokeNow is a static site, but some features need files or services from elsewhere. Each request reveals
-            what any web request reveals to that provider: your IP address, the page you came from and your browser’s
-            user agent.
-          </p>
-          <div class="mt-3 overflow-x-auto">
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Service</th>
-                <th scope="col">When</th>
-                <th scope="col">What is sent</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>GitHub Pages</td>
-                <td>Every page load</td>
-                <td>
-                  Hosts the site, so GitHub sees the request. See the
-                  <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement"
-                    rel="noopener noreferrer">GitHub General Privacy Statement</a
-                  >. Fonts are served from this site, not from a third-party font service.
-                </td>
-              </tr>
-              <tr>
-                <td>ScrapedDuck event feed (<code>raw.githubusercontent.com</code>)</td>
-                <td>Every visit that refreshes the schedule</td>
-                <td>
-                  Your browser downloads a public JSON file from the ScrapedDuck project, which mirrors the Leek Duck
-                  community calendar. No information about you is included; GitHub sees the request.
-                </td>
-              </tr>
-              <tr>
-                <td>OpenStreetMap tile servers</td>
-                <td>Only when you open a map</td>
-                <td>
-                  Map tiles are loaded by Leaflet from OpenStreetMap’s tile servers, which see your IP address, the
-                  page you are on and your browser’s user agent. See the
-                  <a href="https://osmfoundation.org/wiki/Privacy_Policy" rel="noopener noreferrer"
-                    >OpenStreetMap Foundation privacy policy</a
-                  >. Map tiles are not cached by the offline app shell.
-                </td>
-              </tr>
-              <tr>
-                <td>PokeNow report Worker and Cloudflare Turnstile</td>
-                <td>Only when you open and submit a report form</td>
-                <td>
-                  The form posts through a small Cloudflare Worker (<code>/report</code>) that runs a Turnstile
-                  challenge and then opens a public GitHub issue with what you typed. Turnstile receives technical data
-                  such as your IP address; see the
-                  <a href="https://www.cloudflare.com/turnstile-privacy-policy/" rel="noopener noreferrer"
-                    >Turnstile privacy addendum</a
-                  >. The Worker does not store submissions.
-                </td>
-              </tr>
-              <tr>
-                <td>PokeNow community check-ins (<code>/tags</code>)</td>
-                <td>When you send a busy / weather / event tag</td>
-                <td>
-                  The Worker counts anonymous check-ins for about an hour and rate-limits them. For rate limiting it
-                  keeps only a daily-salted SHA-256 hash of your IP address for a temporary 15-minute window; raw IP
-                  addresses are never stored in its keys, logs or counters, and the hash cannot be reversed into an
-                  address.
-                </td>
-              </tr>
-              <tr>
-                <td>Cloudflare Web Analytics or GoatCounter</td>
-                <td>Only if the operator has configured it</td>
-                <td>
-                  A cookie-free page-view counter. It records the page viewed, the referring site, browser type and
-                  country, without cookies and without building a profile of you.
-                </td>
-              </tr>
-              <tr>
-                <td>Google AdSense</td>
-                <td>Only when ads are active and the ad slot is shown</td>
-                <td>
-                  See <a href="#advertising">Advertising</a> below. Ad requests go to Google and its partners, which may
-                  set advertising cookies.
-                </td>
-              </tr>
-            </tbody>
-          </table>
-          </div>
-        </section>
+          <section>
+            <h2>Requests the site makes to other services</h2>
+            <p>
+              PokeNow is a static site, but some features need files or services from elsewhere. Each request reveals
+              what any web request reveals to that provider: your IP address, the page you came from and your browser’s
+              user agent.
+            </p>
+            <div class="mt-3 overflow-x-auto">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Service</th>
+                  <th scope="col">When</th>
+                  <th scope="col">What is sent</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>GitHub Pages</td>
+                  <td>Every page load</td>
+                  <td>
+                    Hosts the site, so GitHub sees the request. See the
+                    <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement"
+                      rel="noopener noreferrer">GitHub General Privacy Statement</a
+                    >. Fonts are served from this site, not from a third-party font service.
+                  </td>
+                </tr>
+                <tr>
+                  <td>ScrapedDuck event feed (<code>raw.githubusercontent.com</code>)</td>
+                  <td>Every visit that refreshes the schedule</td>
+                  <td>
+                    Your browser downloads a public JSON file from the ScrapedDuck project, which mirrors the Leek Duck
+                    community calendar. No information about you is included; GitHub sees the request.
+                  </td>
+                </tr>
+                <tr>
+                  <td>OpenStreetMap tile servers</td>
+                  <td>Only when you open a map</td>
+                  <td>
+                    Map tiles are loaded by Leaflet from OpenStreetMap’s tile servers, which see your IP address, the
+                    page you are on and your browser’s user agent. See the
+                    <a href="https://osmfoundation.org/wiki/Privacy_Policy" rel="noopener noreferrer"
+                      >OpenStreetMap Foundation privacy policy</a
+                    >. Map tiles are not cached by the offline app shell.
+                  </td>
+                </tr>
+                <tr>
+                  <td>PokeNow report Worker and Cloudflare Turnstile</td>
+                  <td>Only when you open and submit a report form</td>
+                  <td>
+                    The form posts through a small Cloudflare Worker (<code>/report</code>) that runs a Turnstile
+                    challenge and then opens a public GitHub issue with what you typed. Turnstile receives technical data
+                    such as your IP address; see the
+                    <a href="https://www.cloudflare.com/turnstile-privacy-policy/" rel="noopener noreferrer"
+                      >Turnstile privacy addendum</a
+                    >. The Worker does not store submissions.
+                  </td>
+                </tr>
+                <tr>
+                  <td>PokeNow community check-ins (<code>/tags</code>)</td>
+                  <td>When you send a busy / weather / event tag</td>
+                  <td>
+                    The Worker counts anonymous check-ins for about an hour and rate-limits them. For rate limiting it
+                    keeps only a daily-salted SHA-256 hash of your IP address for a temporary 15-minute window; raw IP
+                    addresses are never stored in its keys, logs or counters, and the hash cannot be reversed into an
+                    address.
+                  </td>
+                </tr>
+                <tr>
+                  <td>Cloudflare Web Analytics or GoatCounter</td>
+                  <td>Only if the operator has configured it</td>
+                  <td>
+                    A cookie-free page-view counter. It records the page viewed, the referring site, browser type and
+                    country, without cookies and without building a profile of you.
+                  </td>
+                </tr>
+                <tr>
+                  <td>Google AdSense</td>
+                  <td>Only when ads are active and the ad slot is shown</td>
+                  <td>
+                    See <a href="#advertising">Advertising</a> below. Ad requests go to Google and its partners, which may
+                    set advertising cookies.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+            </div>
+          </section>
 
-        <section id="advertising">
-          <h2>Advertising</h2>
-          <p>
-            PokeNow may show ads from Google AdSense. When ads are served, third-party vendors, including Google, use
-            cookies to serve ads based on your prior visits to this website or other websites. Google’s use of
-            advertising cookies enables it and its partners to serve ads to you based on your visits to this and other
-            sites on the internet.
-          </p>
-          <p class="mt-2">
-            You can opt out of personalized advertising in
-            <a href="https://adssettings.google.com/" rel="noopener noreferrer">Google Ads Settings</a>. Learn more in
-            <a href="https://policies.google.com/technologies/partner-sites" rel="noopener noreferrer"
-              >How Google uses information from sites or apps that use its services</a
-            >. PokeNow itself sets no advertising cookies.
-          </p>
-          <p class="mt-2">
-            Visitors in the European Economic Area, the United Kingdom and Switzerland are asked for consent before
-            personalized ads are served. That consent message is provided by a Google-certified consent management
-            platform (AdSense → Privacy &amp; messaging), not by a custom PokeNow dialog; where it appears, you can
-            change or withdraw your choice from the same message. Outside those regions, ads follow Google’s standard
-            settings and can be changed in Google Ads Settings.
-          </p>
-        </section>
+          <section id="advertising">
+            <h2>Advertising</h2>
+            <p>
+              PokeNow may show ads from Google AdSense. When ads are served, third-party vendors, including Google, use
+              cookies to serve ads based on your prior visits to this website or other websites. Google’s use of
+              advertising cookies enables it and its partners to serve ads to you based on your visits to this and other
+              sites on the internet.
+            </p>
+            <p class="mt-2">
+              You can opt out of personalized advertising in
+              <a href="https://adssettings.google.com/" rel="noopener noreferrer">Google Ads Settings</a>. Learn more in
+              <a href="https://policies.google.com/technologies/partner-sites" rel="noopener noreferrer"
+                >How Google uses information from sites or apps that use its services</a
+              >. PokeNow itself sets no advertising cookies.
+            </p>
+            <p class="mt-2">
+              Visitors in the European Economic Area, the United Kingdom and Switzerland are asked for consent before
+              personalized ads are served. That consent message is provided by a Google-certified consent management
+              platform (AdSense → Privacy &amp; messaging), not by a custom PokeNow dialog; where it appears, you can
+              change or withdraw your choice from the same message. Outside those regions, ads follow Google’s standard
+              settings and can be changed in Google Ads Settings.
+            </p>
+          </section>
 
-        <section>
-          <h2>Reports and suggestions</h2>
-          <p>
-            If you report a translation problem, suggest a hotspot, send a spot-error report or request a community
-            listing with the forms on this site, what you type is published as a public issue in the PokeNow GitHub
-            repository, together with your language and the page address. Please don’t include personal information.
-            To block spam, the form uses Cloudflare Turnstile as described above. The form is sent through the small
-            Cloudflare Worker that only passes it on to GitHub and doesn’t store it.
-          </p>
-        </section>
+          <section>
+            <h2>Reports and suggestions</h2>
+            <p>
+              If you report a translation problem, suggest a hotspot, send a spot-error report or request a community
+              listing with the forms on this site, what you type is published as a public issue in the PokeNow GitHub
+              repository, together with your language and the page address. Please don’t include personal information.
+              To block spam, the form uses Cloudflare Turnstile as described above. The form is sent through the small
+              Cloudflare Worker that only passes it on to GitHub and doesn’t store it.
+            </p>
+          </section>
 
-        <section>
-          <h2>Community links</h2>
-          <p>
-            The community directory links to groups on other services (Discord, KakaoTalk, LINE and others). Those
-            services have their own privacy policies; PokeNow does not share anything with them, and nothing is sent
-            until you open a link.
-          </p>
-        </section>
+          <section>
+            <h2>Community links</h2>
+            <p>
+              The community directory links to groups on other services (Discord, KakaoTalk, LINE and others). Those
+              services have their own privacy policies; PokeNow does not share anything with them, and nothing is sent
+              until you open a link.
+            </p>
+          </section>
 
-        <section>
-          <h2>Clipboard</h2>
-          <p>
-            When you press Copy coords, the coordinates are written to your clipboard. PokeNow never reads your
-            clipboard.
-          </p>
-        </section>
+          <section>
+            <h2>Clipboard</h2>
+            <p>
+              When you press Copy coords, the coordinates are written to your clipboard. PokeNow never reads your
+              clipboard.
+            </p>
+          </section>
 
-        <section>
-          <h2>Children</h2>
-          <p>
-            PokeNow is a general-audience utility and does not knowingly collect information from children. The site
-            has no accounts and no profiles; the only data you can send is a report you choose to submit.
-          </p>
-        </section>
+          <section>
+            <h2>Children</h2>
+            <p>
+              PokeNow is a general-audience utility and does not knowingly collect information from children. The site
+              has no accounts and no profiles; the only data you can send is a report you choose to submit.
+            </p>
+          </section>
 
-        <section>
-          <h2>Changes and contact</h2>
-          <p>
-            If this policy changes, the date at the top will be updated. Questions or requests can be sent through the
-            <a href="./contact">contact page</a> or opened as an issue on the
-            <a href="https://github.com/Churious/pokenow/issues" rel="noopener noreferrer"
-              >PokeNow GitHub repository</a
-            >.
-          </p>
-        </section>
+          <section>
+            <h2>Changes and contact</h2>
+            <p>
+              If this policy changes, the date at the top will be updated. Questions or requests can be sent through the
+              <a href="./contact">contact page</a> or opened as an issue on the
+              <a href="https://github.com/Churious/pokenow/issues" rel="noopener noreferrer"
+                >PokeNow GitHub repository</a
+              >.
+            </p>
+          </section>
 
-        <section>
-          <h2>Not affiliated</h2>
-          <p>
-            PokeNow is not affiliated with Scopely, Nintendo or The Pokémon Company. Pokémon and related names are
-            trademarks of their respective owners.
-          </p>
-        </section>
+          <section>
+            <h2>Not affiliated</h2>
+            <p>
+              PokeNow is not affiliated with Scopely, Nintendo or The Pokémon Company. Pokémon and related names are
+              trademarks of their respective owners.
+            </p>
+          </section>
+        </div>
+      </div>
+
+      <div id="privacy-ko" lang="ko" hidden>
+        <h1 class="condensed mt-6 text-4xl font-black sm:text-5xl">개인정보 처리방침</h1>
+        <p class="mt-2 text-sm text-dim">최종 업데이트: 2026년 12월 9일</p>
+
+        <div class="mt-8 space-y-8 leading-relaxed text-dim [&_a]:text-ink [&_a]:underline [&_a]:underline-offset-4 [&_h2]:semi-condensed [&_h2]:mb-2 [&_h2]:text-xl [&_h2]:font-bold [&_h2]:text-ink [&_h3]:mb-1 [&_h3]:mt-4 [&_h3]:text-sm [&_h3]:font-bold [&_h3]:text-ink [&_code]:text-ink [&_table]:w-full [&_table]:border-collapse [&_table]:text-sm [&_td]:border-t [&_td]:border-white/10 [&_td]:py-2 [&_td]:pr-3 [&_td]:align-top [&_th]:border-b [&_th]:border-white/20 [&_th]:py-2 [&_th]:pr-3 [&_th]:text-left [&_th]:font-semibold [&_th]:text-ink">
+          <section>
+            <h2>서비스 소개</h2>
+            <p>
+              PokeNow는 인기 레이드 핫스팟의 현지 시각을 보여주고 레이드가 붐빌 만한 곳을 제안하는, 소스 코드가 GitHub에
+              공개된 무료 팬 제작 웹사이트입니다. 사용자 계정도, 로그인도, 아래에 설명된 작은 신고 Worker 외의 자체 서버도
+              없습니다. 사이트 자체는 GitHub Pages에서 호스팅되는 정적 파일입니다.
+            </p>
+          </section>
+
+          <section>
+            <h2>기기에 남는 정보</h2>
+            <p>
+              PokeNow는 방문할 때마다 설정을 기억할 수 있도록 몇 가지 값을 브라우저에 저장합니다. 아래 키는 모두 이
+              사이트만 기록하며, 어느 것도 우리에게 전송되지 않습니다.
+            </p>
+            <div class="mt-3 overflow-x-auto">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">키</th>
+                  <th scope="col">저장소</th>
+                  <th scope="col">목적</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>pokenow:travel</code></td>
+                  <td>localStorage</td>
+                  <td>쿨다운 설정: 마지막 게임 내 행동의 장소와 시각.</td>
+                </tr>
+                <tr>
+                  <td><code>pokenow:favorites</code></td>
+                  <td>localStorage</td>
+                  <td>고정한 핫스팟으로, 목록 맨 위에 유지됩니다.</td>
+                </tr>
+                <tr>
+                  <td><code>pokenow:lang</code></td>
+                  <td>localStorage</td>
+                  <td>선택한 인터페이스 언어, 또는 사이트가 언어를 추측하지 않도록 한 번 고른 언어.</td>
+                </tr>
+                <tr>
+                  <td><code>pokenow:events</code></td>
+                  <td>localStorage</td>
+                  <td>공개 이벤트 일정의 캐시 사본으로, 다음 방문과 오프라인에서 즉시 표시됩니다.</td>
+                </tr>
+                <tr>
+                  <td><code>pokenow:install-note</code></td>
+                  <td>localStorage</td>
+                  <td>
+                    “이 앱 설치” 안내를 닫았는지 또는 앱이 이미 설치되었는지 여부로, 다시 표시되지 않게 합니다.
+                  </td>
+                </tr>
+                <tr>
+                  <td><code>pokenow:support-note</code></td>
+                  <td>localStorage</td>
+                  <td>광고 차단 안내를 닫은 시점으로, 일주일 동안 숨겨 둡니다.</td>
+                </tr>
+                <tr>
+                  <td><code>pokenow:support-asked</code></td>
+                  <td>localStorage</td>
+                  <td>
+                    이전에 광고 차단기가 감지되었음을 기록해, 이후 차단기 없이 방문하면 한 번 감사 인사를 표시합니다.
+                  </td>
+                </tr>
+                <tr>
+                  <td><code>pokenow:tag-vote:*</code></td>
+                  <td>localStorage</td>
+                  <td>
+                    커뮤니티 활동 체크인 후 핫스팟과 태그별 15분 로컬 쿨다운으로, 한 기기가 반복 투표하지 못하게 합니다.
+                    이 타임스탬프는 브라우저를 떠나지 않습니다.
+                  </td>
+                </tr>
+                <tr>
+                  <td><code>pokenow:anchor-dismissed</code></td>
+                  <td>sessionStorage</td>
+                  <td>
+                    이번 방문 중 하단 앵커 광고를 닫았는지 여부. 사이트 운영자가 해당 광고 형식을 활성화한 경우에만
+                    기록되며, 탭을 닫으면 값이 사라집니다.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+            </div>
+            <p class="mt-2">
+              이 값들은 브라우저를 떠나지 않으며 우리에게 전송되지 않습니다. 브라우저 설정에서 이 사이트의 데이터를 지우면
+              언제든 삭제할 수 있고, 사이트는 기본값에서 다시 시작합니다.
+            </p>
+            <p class="mt-2">
+              광고가 활성화되면 사이트는 브라우저에서 광고 차단기가 광고를 숨기고 있는지도 확인합니다. 이 확인은 AdSense
+              스크립트와 숨겨진 테스트 요소를 브라우저 자체 필터와 비교하며, 결과는 위의 두 키로만 저장되고 전송되지
+              않습니다.
+            </p>
+          </section>
+
+          <section>
+            <h2>사이트가 다른 서비스에 보내는 요청</h2>
+            <p>
+              PokeNow는 정적 사이트이지만 일부 기능은 다른 곳의 파일이나 서비스를 필요로 합니다. 각 요청은 모든 웹 요청이
+              해당 제공자에게 드러내는 정보, 즉 IP 주소, 이전 페이지, 브라우저 사용자 에이전트를 드러냅니다.
+            </p>
+            <div class="mt-3 overflow-x-auto">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">서비스</th>
+                  <th scope="col">시점</th>
+                  <th scope="col">전송되는 정보</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>GitHub Pages</td>
+                  <td>페이지를 불러올 때마다</td>
+                  <td>
+                    사이트를 호스팅하므로 GitHub가 요청을 봅니다. 자세한 내용은
+                    <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement"
+                      rel="noopener noreferrer">GitHub 일반 개인정보 보호 성명</a
+                    >을 참고하세요. 글꼴은 서드파티 글꼴 서비스가 아니라 이 사이트에서 제공됩니다.
+                  </td>
+                </tr>
+                <tr>
+                  <td>ScrapedDuck 이벤트 피드 (<code>raw.githubusercontent.com</code>)</td>
+                  <td>일정을 새로 고치는 모든 방문</td>
+                  <td>
+                    브라우저가 Leek Duck 커뮤니티 달력을 미러링하는 ScrapedDuck 프로젝트에서 공개 JSON 파일을
+                    내려받습니다. 사용자에 대한 정보는 포함되지 않으며, GitHub가 요청을 봅니다.
+                  </td>
+                </tr>
+                <tr>
+                  <td>OpenStreetMap 타일 서버</td>
+                  <td>지도를 열 때만</td>
+                  <td>
+                    지도 타일은 Leaflet이 OpenStreetMap 타일 서버에서 불러오며, 해당 서버는 IP 주소, 현재 페이지,
+                    브라우저 사용자 에이전트를 봅니다.
+                    <a href="https://osmfoundation.org/wiki/Privacy_Policy" rel="noopener noreferrer"
+                      >OpenStreetMap 재단 개인정보 처리방침</a
+                    >을 참고하세요. 지도 타일은 오프라인 앱 셸에 캐시되지 않습니다.
+                  </td>
+                </tr>
+                <tr>
+                  <td>PokeNow 신고 Worker 및 Cloudflare Turnstile</td>
+                  <td>신고 양식을 열고 제출할 때만</td>
+                  <td>
+                    양식은 작은 Cloudflare Worker(<code>/report</code>)를 통해 전송되어 Turnstile 챌린지를 거친 뒤,
+                    입력한 내용으로 공개 GitHub 이슈를 엽니다. Turnstile은 IP 주소 같은 기술 데이터를 받습니다.
+                    <a href="https://www.cloudflare.com/turnstile-privacy-policy/" rel="noopener noreferrer"
+                      >Turnstile 개인정보 보호 부속 문서</a
+                    >를 참고하세요. Worker는 제출 내용을 저장하지 않습니다.
+                  </td>
+                </tr>
+                <tr>
+                  <td>PokeNow 커뮤니티 체크인 (<code>/tags</code>)</td>
+                  <td>붐빔 / 날씨 / 이벤트 태그를 보낼 때</td>
+                  <td>
+                    Worker는 익명 체크인을 약 1시간 동안 집계하고 요청 빈도를 제한합니다. 빈도 제한을 위해 IP 주소의
+                    일일 솔트 SHA-256 해시를 15분의 임시 구간 동안만 보관하며, 원본 IP 주소는 키, 로그, 카운터에
+                    저장되지 않고 해시는 주소로 되돌릴 수 없습니다.
+                  </td>
+                </tr>
+                <tr>
+                  <td>Cloudflare Web Analytics 또는 GoatCounter</td>
+                  <td>운영자가 설정한 경우에만</td>
+                  <td>
+                    쿠키 없는 페이지 조회수 집계 도구입니다. 조회한 페이지, 유입 사이트, 브라우저 종류, 국가를 기록하며
+                    쿠키를 쓰지 않고 사용자 프로필을 만들지 않습니다.
+                  </td>
+                </tr>
+                <tr>
+                  <td>Google AdSense</td>
+                  <td>광고가 활성화되어 광고 슬롯이 표시될 때만</td>
+                  <td>
+                    아래 <a href="#advertising-ko">광고</a> 섹션을 참고하세요. 광고 요청은 Google과 파트너에게
+                    전달되며, 이들이 광고 쿠키를 설정할 수 있습니다.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+            </div>
+          </section>
+
+          <section id="advertising-ko">
+            <h2>광고</h2>
+            <p>
+              PokeNow는 Google AdSense 광고를 표시할 수 있습니다. 광고가 게재될 때 Google을 포함한 제3자 공급업체는
+              쿠키를 사용해 이 웹사이트나 다른 웹사이트에 대한 이전 방문 기록을 바탕으로 광고를 게재합니다. Google이
+              광고 쿠키를 사용함으로써 Google과 파트너는 인터넷의 이 사이트 및 다른 사이트 방문 기록을 바탕으로 광고를
+              게재할 수 있습니다.
+            </p>
+            <p class="mt-2">
+              <a href="https://adssettings.google.com/" rel="noopener noreferrer">Google 광고 설정</a>에서 맞춤 광고를
+              거부할 수 있습니다. 자세한 내용은
+              <a href="https://policies.google.com/technologies/partner-sites" rel="noopener noreferrer"
+                >Google의 서비스를 사용하는 사이트나 앱에서 Google이 정보를 사용하는 방법</a
+              >에서 확인하세요. PokeNow 자체는 광고 쿠키를 설정하지 않습니다.
+            </p>
+            <p class="mt-2">
+              유럽경제지역, 영국, 스위스의 방문자는 맞춤 광고가 게재되기 전에 동의를 요청받습니다. 이 동의 메시지는
+              PokeNow의 자체 대화상자가 아니라 Google 인증 동의 관리 플랫폼(AdSense → 개인정보 보호 및 메시지)이
+              제공합니다. 해당 메시지가 표시되는 곳에서는 같은 메시지에서 선택을 변경하거나 철회할 수 있습니다. 그 밖의
+              지역에서는 Google의 표준 설정을 따르며 Google 광고 설정에서 변경할 수 있습니다.
+            </p>
+          </section>
+
+          <section>
+            <h2>신고 및 제안</h2>
+            <p>
+              이 사이트의 양식으로 번역 문제를 신고하거나, 핫스팟을 제안하거나, 장소 오류를 알리거나, 커뮤니티 등록을
+              요청하면 입력한 내용이 사용 언어 및 페이지 주소와 함께 PokeNow GitHub 저장소의 공개 이슈로 게시됩니다.
+              개인정보는 입력하지 마세요. 스팸을 막기 위해 양식은 위에 설명된 Cloudflare Turnstile을 사용합니다. 양식은
+              내용을 GitHub로 전달하기만 하고 저장하지 않는 작은 Cloudflare Worker를 통해 전송됩니다.
+            </p>
+          </section>
+
+          <section>
+            <h2>커뮤니티 링크</h2>
+            <p>
+              커뮤니티 디렉터리는 다른 서비스(Discord, 카카오톡, LINE 등)의 그룹으로 연결됩니다. 해당 서비스에는 자체
+              개인정보 처리방침이 있으며, PokeNow는 그들과 아무것도 공유하지 않고 링크를 열기 전까지 아무것도 전송되지
+              않습니다.
+            </p>
+          </section>
+
+          <section>
+            <h2>클립보드</h2>
+            <p>
+              좌표 복사를 누르면 좌표가 클립보드에 기록됩니다. PokeNow는 클립보드를 읽지 않습니다.
+            </p>
+          </section>
+
+          <section>
+            <h2>아동</h2>
+            <p>
+              PokeNow는 일반 이용자를 위한 도구이며 아동의 정보를 알면서 수집하지 않습니다. 사이트에는 계정도 프로필도
+              없고, 사용자가 보낼 수 있는 유일한 데이터는 직접 제출하는 신고뿐입니다.
+            </p>
+          </section>
+
+          <section>
+            <h2>변경 및 문의</h2>
+            <p>
+              이 방침이 바뀌면 상단 날짜가 업데이트됩니다. 질문이나 요청은
+              <a href="./contact">문의 페이지</a>를 통해 보내거나
+              <a href="https://github.com/Churious/pokenow/issues" rel="noopener noreferrer"
+                >PokeNow GitHub 저장소</a
+              >에 이슈로 등록할 수 있습니다.
+            </p>
+          </section>
+
+          <section>
+            <h2>제휴 관계 없음</h2>
+            <p>
+              PokeNow는 Scopely, Nintendo, The Pokémon Company와 제휴 관계가 없습니다. Pokémon 및 관련 명칭은 각
+              소유자의 상표입니다.
+            </p>
+          </section>
+        </div>
       </div>
     </main>
+
+    <script>
+      (function () {
+        var english = document.getElementById('privacy-en');
+        var korean = document.getElementById('privacy-ko');
+        var buttons = document.querySelectorAll('[data-lang]');
+        var titles = {
+          en: 'Privacy policy — PokeNow',
+          ko: '개인정보 처리방침 — PokeNow',
+        };
+        if (!english || !korean) return;
+
+        function apply(lang) {
+          var isKo = lang === 'ko';
+          english.hidden = isKo;
+          korean.hidden = !isKo;
+          document.documentElement.lang = isKo ? 'ko' : 'en';
+          document.title = titles[isKo ? 'ko' : 'en'];
+          for (var i = 0; i < buttons.length; i += 1) {
+            var buttonLang = buttons[i].getAttribute('data-lang');
+            buttons[i].setAttribute('aria-pressed', String(buttonLang === (isKo ? 'ko' : 'en')));
+          }
+        }
+
+        for (var i = 0; i < buttons.length; i += 1) {
+          buttons[i].addEventListener('click', function (event) {
+            var lang = event.currentTarget.getAttribute('data-lang') === 'ko' ? 'ko' : 'en';
+            apply(lang);
+            try {
+              localStorage.setItem('pokenow:locale', lang);
+            } catch (error) {
+              // Storage can be blocked; the switch still works for this visit.
+            }
+          });
+        }
+
+        var stored = null;
+        try {
+          stored = localStorage.getItem('pokenow:locale');
+        } catch (error) {
+          stored = null;
+        }
+        var preferred = stored || navigator.language || 'en';
+        apply(String(preferred).toLowerCase().indexOf('ko') === 0 ? 'ko' : 'en');
+      })();
+    </script>
   </body>
 </html>

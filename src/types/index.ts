@@ -154,6 +154,14 @@ export interface DataTransparency {
   lastVerified?: string;
   methodology: string;
   limitations: string;
+  /** Structured metadata used by the UI to render localized transparency copy. */
+  meta?: {
+    scheduleStatus?: 'feed' | 'feed-empty' | 'fallback-weekly';
+    eventCount?: number;
+    refreshFailed?: boolean;
+    errorMessage?: string;
+    workerEnabled?: boolean;
+  };
 }
 
 /** Verifiable per-hotspot editorial content (no invented gym counts or unverified visit anecdotes). */
