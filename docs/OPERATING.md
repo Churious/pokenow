@@ -64,6 +64,13 @@ Before asking AdSense to re-review the site:
 - In-content units are labelled "Advertisement" and framed with a hairline rule, with reserved height so an ad never looks like a spot row or shifts the page after load.
 - PokeNow doesn't provide or endorse location-changing tools; keep wording that way to stay within Google Publisher Policies.
 
+## Support link (optional)
+
+Set the repository variable `VITE_SPONSOR_URL` (https only, e.g. `https://github.com/sponsors/WhAnci` once that
+profile is approved and public) and redeploy: the footer gains a "Sponsor PokeNow" link in every language. Without the
+variable nothing is shown. To also get GitHub's **Sponsor** button on the repository page, add `.github/FUNDING.yml`
+with `github: [WhAnci]` after the profile is live.
+
 ## Analytics (optional)
 
 Set one repository variable to count page views without cookies: `VITE_CF_ANALYTICS_TOKEN` (Cloudflare Web Analytics) or `VITE_GOATCOUNTER_CODE` (GoatCounter; its hosted free tier is for non-commercial sites).
