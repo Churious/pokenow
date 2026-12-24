@@ -70,4 +70,11 @@ Set one repository variable to count page views without cookies: `VITE_CF_ANALYT
 
 ## PWA / static pages
 
-The service worker (`vite-plugin-pwa`) precaches the app shell and generated `.html` pages. Its `navigateFallbackDenylist` keeps standalone files out of the SPA fallback: `/privacy`, `/ads.txt`, `/sitemap.xml`, `/robots.txt`, `/naver*.html`, `/404.html`, and the info pages (`/hotspots`, `/events`, `/timeline`, `/communities`, `/guides`, `/methodology`, `/about`, `/contact`). When you add another top-level static page, add its path there too — otherwise a navigation to it would be answered with the app shell on repeat visits.
+The service worker (`vite-plugin-pwa`) precaches the app shell and generated `.html` pages. Its `navigateFallbackDenylist` keeps standalone files out of the SPA fallback: `/privacy`, `/ads.txt`, `/sitemap.xml`, `/robots.txt`, `/naver*.html`, `/404.html`, the info pages (`/hotspots`, `/events`, `/timeline`, `/communities`, `/guides`, `/methodology`, `/about`, `/contact`), and the Korean pages under `/ko/`. When you add another top-level static page, add its path there too — otherwise a navigation to it would be answered with the app shell on repeat visits.
+
+## Search engines
+
+The sitemap (`/sitemap.xml`) lists the English pages and their Korean versions under `/ko/`; each pair is linked with
+hreflang. After a deploy that adds pages, resubmit the sitemap in Google Search Console and Naver Search Advisor
+(the Naver verification file and meta tag are already in place). Bing Webmaster Tools can import the Google Search
+Console property.

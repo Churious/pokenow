@@ -135,6 +135,14 @@ pure logic lives in `lib/`; components render and call callbacks. `rankHotspots(
   when `VITE_REPORT_URL` and `VITE_TURNSTILE_SITEKEY` are set; otherwise `ReportLink` falls back to the
   GitHub issue forms (`hotspot.yml`, `translation.yml`, `community.yml`). Community issues use the same `### Heading`
   layout as the GitHub form (values fenced) so `scripts/review-issue.mjs` reads both. Worker tests: `worker/report-worker.test.js`.
+- **Korean static pages** (added Dec 2026) — `scripts/site-pages.ts` also emits `/ko/` (home), `/ko/hotspots`,
+  `/ko/guides`, `/ko/guides/<slug>` and `/ko/<id>` from the curated Korean content in `src/data/contentLocales/`
+  (only spots whose Korean profile is `indexable`). Each page has `<html lang="ko">`, `<base>` at the site root, and an
+  hreflang pair (en / ko / x-default) with its English original, which links back. `KO_CITY_NAMES` gives Korean city
+  names for these static titles only; the app keeps hotspot names in English. `localeFromPath()` in `i18n/load.ts`
+  makes a `/ko/…` URL render in Korean regardless of the saved or browser language. Because of the `<base>`, never pass a
+  bare `#hash` or relative URL to `history.*State` — build it from `location.pathname`. The sitemap carries `lastmod`
+  only for pages with a `lastVerified` date. Adding another language follows the same pattern.
 - **Hotspot suggestions** — accepted suggestions are copied by a maintainer into `data/hotspots.ts`.
 - **Ad-blocker note** — `components/SupportNote.tsx` + `hooks/useAdBlocked.ts` + `lib/adblock.ts`. Only with AdSense
   configured: the loader tag's onload/onerror (set in vite.config.ts), a failed request for the loader, or a hidden

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { HOTSPOTS } from '../src/data/hotspots.ts';
 import { GUIDES } from '../src/data/guides.ts';
+import { KO_HOTSPOT_CONTENT } from '../src/data/contentLocales/ko-hotspots.ts';
+import { KO_GUIDES } from '../src/data/contentLocales/ko-guides.ts';
 import { renderSitePages, stripAdsense, type SitePage } from './site-pages.ts';
 
 /**
@@ -76,8 +78,12 @@ describe('static site pages', () => {
     for (const entry of pages) {
       if (!entry.fileName.endsWith('.html')) continue;
       expect(entry.source).toContain('<div id="root"><div class="pokenow-static">');
-      expect(entry.source).toContain('<nav class="site" aria-label="Site">');
-      for (const href of ['./hotspots', './events', './guides', './methodology', './about', './contact']) {
+      const korean = entry.fileName.startsWith('ko/');
+      expect(entry.source).toContain(`<nav class="site" aria-label="${korean ? '사이트' : 'Site'}">`);
+      const hrefs = korean
+        ? ['./ko/', './ko/hotspots', './ko/guides', './events', './methodology', './']
+        : ['./hotspots', './events', './guides', './methodology', './about', './contact'];
+      for (const href of hrefs) {
         expect(entry.source).toContain(`href="${href}"`);
       }
       expect(entry.source).toContain('<h1>');
@@ -162,11 +168,69 @@ describe('static site pages', () => {
       `${SITE}privacy.html`,
       ...GUIDES.map((guide) => `${SITE}guides/${guide.slug}`),
       ...HOTSPOTS.filter((hotspot) => !NON_INDEXABLE.includes(hotspot.id)).map((hotspot) => `${SITE}${hotspot.id}`),
+      `${SITE}ko/`,
+      `${SITE}ko/hotspots`,
+      `${SITE}ko/guides`,
+      ...KO_GUIDES.map((guide) => `${SITE}ko/guides/${guide.slug}`),
+      ...HOTSPOTS.filter((hotspot) => KO_HOTSPOT_CONTENT[hotspot.id]?.indexable === true).map(
+        (hotspot) => `${SITE}ko/${hotspot.id}`,
+      ),
     ];
 
     expect(locs.sort()).toEqual([...expected].sort());
     for (const id of NON_INDEXABLE) expect(locs).not.toContain(`${SITE}${id}`);
     expect(locs).not.toContain(`${SITE}404`);
+  });
+
+  it('dates guides and hotspot profiles in the sitemap, and only those', () => {
+    const sitemap = page(generate(), 'sitemap.xml').source;
+    expect(sitemap).toContain(`<url><loc>${SITE}pier-39</loc><lastmod>2026-12-09</lastmod></url>`);
+    expect(sitemap).toContain(`<url><loc>${SITE}guides/find-next-raid-hour</loc><lastmod>2026-12-09</lastmod></url>`);
+    expect(sitemap).toContain(`<url><loc>${SITE}</loc></url>`);
+    expect(sitemap).toContain(`<url><loc>${SITE}about</loc></url>`);
+  });
+
+  it('publishes Korean pages under /ko/ with lang, a root base and hreflang pairs', () => {
+    const pages = generate();
+    const home = page(pages, 'ko/index.html').source;
+    expect(home).toContain('<html lang="ko"');
+    expect(home).toContain('<base href="../" />');
+    expect(home).toContain(`<link rel="canonical" href="${SITE}ko/" />`);
+    expect(home).toContain(`<link rel="alternate" hreflang="ko" href="${SITE}ko/" />`);
+    expect(home).toContain(`<link rel="alternate" hreflang="en" href="${SITE}" />`);
+    expect(home).toContain(`<link rel="alternate" hreflang="x-default" href="${SITE}" />`);
+    expect(home).toContain('<meta property="og:locale" content="ko_KR" />');
+    expect(home).toContain('href="./ko/seoul-city-hall"');
+    expect(home).not.toContain('noindex');
+
+    const seoul = page(pages, 'ko/seoul-city-hall.html').source;
+    expect(seoul).toContain('<title>서울 레이드 성지: City Hall area — 레이드 아워 시간 | PokeNow</title>');
+    expect(seoul).toContain(KO_HOTSPOT_CONTENT['seoul-city-hall'].overview.slice(0, 40));
+    expect(seoul).toContain('"@type":"Place"');
+    expect(seoul).toContain('"inLanguage":"ko"');
+
+    const guide = page(pages, 'ko/guides/find-next-raid-hour.html').source;
+    expect(guide).toContain('<base href="../../" />');
+    expect(guide).toContain(`<link rel="alternate" hreflang="en" href="${SITE}guides/find-next-raid-hour" />`);
+    expect(guide).toContain(KO_GUIDES[0].title);
+
+    // The English originals point back at their Korean versions.
+    expect(page(pages, 'index.html').source).toContain(`<link rel="alternate" hreflang="ko" href="${SITE}ko/" />`);
+    expect(page(pages, 'seoul-city-hall.html').source).toContain(
+      `<link rel="alternate" hreflang="ko" href="${SITE}ko/seoul-city-hall" />`,
+    );
+    expect(page(pages, 'guides.html').source).toContain(`<link rel="alternate" hreflang="ko" href="${SITE}ko/guides" />`);
+    // English pages keep lang="en"; pages without a Korean version get no hreflang.
+    expect(page(pages, 'index.html').source).toContain('<html lang="en"');
+    expect(page(pages, 'about.html').source).not.toContain('hreflang');
+  });
+
+  it('publishes no Korean page for a thin hotspot profile', () => {
+    const names = generate().map((entry) => entry.fileName);
+    for (const id of NON_INDEXABLE) {
+      expect(names).not.toContain(`ko/${id}.html`);
+      expect(page(generate(), `${id}.html`).source).not.toContain('hreflang');
+    }
   });
 
   it('keeps robots.txt pointing at the sitemap', () => {
