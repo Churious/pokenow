@@ -233,6 +233,25 @@ describe('static site pages', () => {
     }
   });
 
+  it('puts the build-time event schedule on /events and dates it in the sitemap', async () => {
+    const { parseFeed } = await import('../src/lib/schedule.ts');
+    const fixture = (await import('../src/lib/__fixtures__/scrapedduck-events.json')).default;
+    const pages = renderSitePages({
+      template: TEMPLATE,
+      siteUrl: SITE,
+      hasOgImage: () => false,
+      events: parseFeed(fixture),
+      now: new Date('2026-11-17T12:00:00Z'),
+    });
+    const events = page(pages, 'events.html').source;
+    expect(events).toContain('Cresselia and Darkrai Raid Hour');
+    expect(events).toContain('<title>Pokémon GO Raid Hour &amp; Spotlight Hour schedule this week | PokeNow</title>');
+    expect(page(pages, 'sitemap.xml').source).toContain(`<url><loc>${SITE}events</loc><lastmod>2026-11-17</lastmod></url>`);
+    // Without a feed the page keeps its generic text and no date.
+    expect(page(generate(), 'events.html').source).not.toContain('Upcoming Raid Hours');
+    expect(page(generate(), 'sitemap.xml').source).toContain(`<url><loc>${SITE}events</loc></url>`);
+  });
+
   it('keeps robots.txt pointing at the sitemap', () => {
     const robots = page(generate(), 'robots.txt').source;
     expect(robots).toContain('User-agent: *');

@@ -5,6 +5,10 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [main]
+  # Daily rebuild so the static /events page (read from the event feed at build
+  # time, scripts/event-schedule.ts) lists the current week's Raid Hours.
+  schedule:
+    - cron: '17 0 * * *'
   workflow_dispatch:
 
 permissions:

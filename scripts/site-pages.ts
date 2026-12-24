@@ -20,6 +20,8 @@ import { HOTSPOTS } from '../src/data/hotspots.ts';
 import { getHotspotContent } from '../src/data/hotspotContent.ts';
 import { GUIDES } from '../src/data/guides.ts';
 import { COMMUNITIES } from '../src/data/communities.ts';
+import { FEED_URL, parseFeed, type GoEvent } from '../src/lib/schedule.ts';
+import { eventsPageMeta, upcomingEventsHtml } from './event-schedule.ts';
 import { KO_HOTSPOT_CONTENT, KO_SPOT_NOTES } from '../src/data/contentLocales/ko-hotspots.ts';
 import { KO_GUIDES } from '../src/data/contentLocales/ko-guides.ts';
 
@@ -216,9 +218,10 @@ function hotspotsBody(): string {
   ].join('');
 }
 
-function eventsBody(): string {
+function eventsBody(upcoming = ''): string {
   return [
     '<h1>Pokémon GO event schedule</h1>',
+    upcoming,
     '<p>The weekly convention is Raid Hour on Wednesday 18:00–19:00 local time and Spotlight Hour on Thursday at the same hour. Community Day and Raid Day use longer windows. Any of these can be moved, extended or skipped, so confirm the date before you travel.</p>',
     '<h2>Where the data comes from</h2>',
     '<p>PokeNow reads ScrapedDuck, an open JSON mirror of the Leek Duck community calendar. It is unofficial and cached in the browser for 30 minutes. A timestamp without a trailing Z is a local wall-clock time that runs in every zone in turn; a timestamp with Z is one global instant.</p>',
@@ -655,14 +658,19 @@ export interface SitePagesInput {
   siteUrl: string;
   /** Injectable check for public/og images; tests pass `() => false`. */
   hasOgImage?: (fileName: string) => boolean;
+  /** Community event feed read at build time; empty or absent keeps the events page generic. */
+  events?: readonly GoEvent[];
+  /** Build time (tests pin it). */
+  now?: Date;
 }
 
 const normalizeBase = (siteUrl: string) => (siteUrl.endsWith('/') ? siteUrl : `${siteUrl}/`);
 
 /** Build every static page from the built index.html template. Pure apart from the OG check. */
-export function renderSitePages({ template, siteUrl, hasOgImage }: SitePagesInput): SitePage[] {
+export function renderSitePages({ template, siteUrl, hasOgImage, events = [], now = new Date() }: SitePagesInput): SitePage[] {
   const base = normalizeBase(siteUrl);
   const pages: SitePage[] = [];
+  const eventsMeta = eventsPageMeta(events, now);
   const koBase = `${base}ko/`;
   /** hreflang set for a page that exists in both English and Korean. */
   const pair = (en: string, ko: string) => [
@@ -714,10 +722,11 @@ export function renderSitePages({ template, siteUrl, hasOgImage }: SitePagesInpu
     {
       fileName: 'events.html',
       path: 'events',
-      title: 'Pokémon GO event schedule: Raid Hour and Spotlight Hour | PokeNow',
+      title: eventsMeta?.title ?? 'Pokémon GO event schedule: Raid Hour and Spotlight Hour | PokeNow',
       description:
+        eventsMeta?.description ??
         'How PokeNow reads the community event feed for Raid Hour, Spotlight Hour, Raid Day and Community Day, and when it falls back to the weekly rule.',
-      body: eventsBody(),
+      body: eventsBody(upcomingEventsHtml(events, now)),
       ogImage: 'events.png',
     },
     {
@@ -1007,7 +1016,12 @@ export function renderSitePages({ template, siteUrl, hasOgImage }: SitePagesInpu
   // date would claim every page changed on every deploy.
   const sitemapEntries: { loc: string; lastmod?: string }[] = [
     { loc: base },
-    ...[...infoPages.map((page) => `${base}${page.path}`), `${base}privacy.html`].map((loc) => ({ loc })),
+    // The events page really changes with each build that read the feed.
+    ...infoPages.map((page) => ({
+      loc: `${base}${page.path}`,
+      lastmod: page.path === 'events' && eventsMeta ? now.toISOString().slice(0, 10) : undefined,
+    })),
+    { loc: `${base}privacy.html` },
     ...GUIDES.map((guide) => ({ loc: `${base}guides/${guide.slug}`, lastmod: guide.lastVerified })),
     ...HOTSPOTS.filter((h) => getHotspotContent(h.id)?.indexable === true).map((h) => ({
       loc: `${base}${h.id}`,
@@ -1039,15 +1053,32 @@ export function renderSitePages({ template, siteUrl, hasOgImage }: SitePagesInpu
   return pages;
 }
 
+/** Reads the event feed once per build. Any failure means "no events", never a failed build. */
+async function fetchEvents(): Promise<GoEvent[]> {
+  if (process.env.POKENOW_STATIC_EVENTS === 'off') return [];
+  try {
+    const response = await fetch(FEED_URL, { signal: AbortSignal.timeout(10_000) });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return parseFeed(await response.json());
+  } catch (error) {
+    console.warn(`[site-pages] event feed unavailable, /events stays generic: ${(error as Error).message}`);
+    return [];
+  }
+}
+
 export function sitePages(siteUrl: string): Plugin {
+  let events: GoEvent[] = [];
   return {
     name: 'pokenow-site-pages',
     enforce: 'post',
+    async buildStart() {
+      events = await fetchEvents();
+    },
     generateBundle(_options, bundle) {
       const index = bundle['index.html'];
       if (!index || index.type !== 'asset' || typeof index.source !== 'string') return;
 
-      const pages = renderSitePages({ template: index.source, siteUrl });
+      const pages = renderSitePages({ template: index.source, siteUrl, events });
       for (const page of pages) {
         if (page.fileName === 'index.html') {
           index.source = page.source;

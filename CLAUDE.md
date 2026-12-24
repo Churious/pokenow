@@ -143,6 +143,12 @@ pure logic lives in `lib/`; components render and call callbacks. `rankHotspots(
   makes a `/ko/…` URL render in Korean regardless of the saved or browser language. Because of the `<base>`, never pass a
   bare `#hash` or relative URL to `history.*State` — build it from `location.pathname`. The sitemap carries `lastmod`
   only for pages with a `lastVerified` date. Adding another language follows the same pattern.
+- **Static event schedule** (added Dec 2026) — at build time `sitePages()` reads the same ScrapedDuck feed once
+  (`fetchEvents`, 10 s timeout, any failure = no events, never a failed build; `POKENOW_STATIC_EVENTS=off` skips it) and
+  `scripts/event-schedule.ts` renders the next 35 days of Raid Hours, Spotlight Hours, Community Days and Raid Days into
+  `/events` as plain HTML, with a title/description naming the next Raid Hour and a sitemap `lastmod`. The deploy
+  workflow also runs daily (cron) so the list stays current. Names only, never feed artwork. Tests:
+  `scripts/event-schedule.test.ts` (fixture, pinned time).
 - **Hotspot suggestions** — accepted suggestions are copied by a maintainer into `data/hotspots.ts`.
 - **Ad-blocker note** — `components/SupportNote.tsx` + `hooks/useAdBlocked.ts` + `lib/adblock.ts`. Only with AdSense
   configured: the loader tag's onload/onerror (set in vite.config.ts), a failed request for the loader, or a hidden
