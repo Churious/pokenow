@@ -2,6 +2,8 @@
 
 interface ImportMetaEnv {
   readonly VITE_GITHUB_URL?: string;
+  /** Support page (GitHub Sponsors, Ko-fi, …); the footer link appears only when set. */
+  readonly VITE_SPONSOR_URL?: string;
   /** Absolute site URL used for canonical links and the sitemap. */
   readonly VITE_SITE_URL?: string;
   readonly VITE_CF_ANALYTICS_TOKEN?: string;

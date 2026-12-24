@@ -22,8 +22,20 @@ export interface AdsenseConfig {
   placements: AdPlacements;
 }
 
+/** An https URL as given, or '' for anything else (empty, http:, javascript:, stray quotes). */
+export function httpsUrlOrEmpty(value: string | undefined): string {
+  const url = (value ?? '').trim();
+  return /^https:\/\/[^\s"'<>]+$/.test(url) ? url : '';
+}
+
 export const CONFIG = {
   githubUrl: env.VITE_GITHUB_URL || 'https://github.com/Churious/pokenow',
+  /**
+   * Support / sponsorship page (GitHub Sponsors, Ko-fi, …). Empty = no link at all,
+   * so the footer never points at a sponsorship profile that isn't live yet.
+   * Only https URLs are accepted.
+   */
+  sponsorUrl: httpsUrlOrEmpty(env.VITE_SPONSOR_URL),
   adsense: {
     /** "ca-pub-XXXXXXXXXXXXXXXX". When empty, no ad slots are rendered. */
     client: ((c) => (/^pub-/.test(c) ? `ca-${c}` : c))((env.VITE_ADSENSE_CLIENT || '').trim()),

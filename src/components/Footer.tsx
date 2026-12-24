@@ -64,6 +64,11 @@ export function Footer() {
               <GitHubMark className="size-4" />
               {t.footer.source}
             </a>
+            {CONFIG.sponsorUrl && (
+              <a href={CONFIG.sponsorUrl} target="_blank" rel="noopener noreferrer" className={linkClass}>
+                {t.footer.sponsor}
+              </a>
+            )}
             <ReportLink kind="translation" className={`${linkClass} text-left`}>
               {t.footer.translation}
             </ReportLink>
