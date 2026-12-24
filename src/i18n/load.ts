@@ -80,7 +80,18 @@ export function matchLocale(tag: string): Locale | null {
   return LOCALE_CODES.find((c) => c.toLowerCase().split('-')[0] === base) ?? null;
 }
 
+/**
+ * The language a URL asks for. Korean static pages live under `/ko/` (also under
+ * a deployment prefix such as `/pokenow/ko/…`); those URLs are indexed as Korean
+ * pages, so they must render in Korean whatever the browser or a saved choice says.
+ */
+export function localeFromPath(pathname: string): Locale | null {
+  return /(?:^|\/)ko(?:\/|$)/.test(pathname) ? 'ko' : null;
+}
+
 export function detectLocale(): Locale {
+  const fromPath = typeof location !== 'undefined' ? localeFromPath(location.pathname) : null;
+  if (fromPath) return fromPath;
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved && saved in LOADERS) return saved as Locale;

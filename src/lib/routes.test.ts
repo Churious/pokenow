@@ -110,3 +110,16 @@ describe('currentSpot', () => {
     expect(currentSpot('/pokenow/')).toBeNull();
   });
 });
+
+describe('Korean /ko/ paths', () => {
+  it('resolve to the same routes as their English originals', () => {
+    expect(resolveRoute('/ko/')).toEqual({ kind: 'home' });
+    expect(resolveRoute('/ko/index.html')).toEqual({ kind: 'home' });
+    expect(resolveRoute('/ko/hotspots')).toEqual({ kind: 'hotspots' });
+    expect(resolveRoute('/ko/guides')).toEqual({ kind: 'guides' });
+    expect(resolveRoute('/ko/guides/find-next-raid-hour')).toEqual({ kind: 'guides', slug: 'find-next-raid-hour' });
+    const spot = resolveRoute('/ko/seoul-city-hall.html');
+    expect(spot.kind).toBe('spot');
+    if (spot.kind === 'spot') expect(spot.spot.id).toBe('seoul-city-hall');
+  });
+});

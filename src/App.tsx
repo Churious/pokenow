@@ -142,7 +142,10 @@ export default function App() {
   // Keep hash tabs working on Home for backwards-compatible shared links (#route, #events, #map).
   const selectTab = (next: HomeTab) => {
     setTab(next);
-    history.replaceState(null, '', next === 'spots' ? location.pathname + location.search : `#${next}`);
+    // Absolute path, not a bare "#tab": the URL is resolved against <base>, which on
+    // the /ko/ pages points at the site root and would move the visitor off /ko/.
+    const here = location.pathname + location.search;
+    history.replaceState(null, '', next === 'spots' ? here : `${here}#${next}`);
   };
   useEffect(() => {
     const onHash = () => {

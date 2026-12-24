@@ -207,6 +207,8 @@ export default defineConfig(({ mode }) => {
             /\/naver[^/]*\.html(?:$|\?)/,
             /\/404\.html(?:$|\?)/,
             /\/(?:hotspots|events|timeline|communities|guides|methodology|about|contact)(?:\.html)?(?:\/.*)?(?:$|\?)/,
+            // Korean static pages (/ko/, /ko/<id>, /ko/guides/<slug>) carry their own <base> and lang.
+            /\/ko(?:\/.*)?(?:$|\?)/,
           ],
           cleanupOutdatedCaches: true,
         },
