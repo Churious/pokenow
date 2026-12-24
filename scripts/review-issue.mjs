@@ -66,6 +66,25 @@ export function communityChecks(body, existingSource) {
   return out;
 }
 
+/**
+ * The verdict line the prompts ask for ("**판단**: 반영 불필요") → one issue label, so the
+ * maintainer can filter the queue (e.g. hide spam and no-change reports). Unknown → null.
+ */
+const VERDICT_LABELS = [
+  ['반영 권장', 'ai: apply'],
+  ['일부 반영', 'ai: apply'],
+  ['반영 불필요', 'ai: no change'],
+  ['등록 가능해 보임', 'ai: looks ok'],
+  ['거절 권장', 'ai: reject'],
+  ['확인 필요', 'ai: needs a look'],
+  ['판단 어려움', 'ai: needs a look'],
+];
+
+export function verdictLabel(review) {
+  const line = String(review).match(/\*\*판단\*\*\s*[:：]\s*([^\n]+)/)?.[1] ?? '';
+  return VERDICT_LABELS.find(([word]) => line.includes(word))?.[1] ?? null;
+}
+
 /** No @mentions, bounded length. */
 export function sanitize(text) {
   return String(text)
@@ -215,6 +234,17 @@ async function main() {
   ].join('\n');
   await gh(`/repos/${repo}/issues/${number}/comments`, token, { method: 'POST', body: JSON.stringify({ body }) });
   console.log(`Posted the review on #${number}.`);
+
+  // Advisory label for filtering; GitHub creates it on first use. Never fail the job over it.
+  const label = verdictLabel(review);
+  if (label) {
+    try {
+      await gh(`/repos/${repo}/issues/${number}/labels`, token, { method: 'POST', body: JSON.stringify({ labels: [label] }) });
+      console.log(`Labelled #${number}: ${label}`);
+    } catch (e) {
+      console.warn(`Could not add the label: ${e.message}`);
+    }
+  }
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

@@ -152,6 +152,8 @@ pure logic lives in `lib/`; components render and call callbacks. `rankHotspots(
   (en + reported locale; or hotspots.ts + communities.ts) to Gemini and posts one Korean comment. The model gets no tools;
   issue text is marked untrusted, mentions are defused, invite-link host and duplicates are checked in code. Needs the
   `GEMINI_API_KEY` Actions secret (skips without it); `GEMINI_MODEL` variable overrides the default. Advisory only.
+  The verdict line also becomes one label (`ai: apply`, `ai: no change`, `ai: looks ok`, `ai: reject`, `ai: needs a look`)
+  so spam and no-change reports can be filtered; labelling failures never fail the job.
 
 ## Common tasks
 
