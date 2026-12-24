@@ -20,6 +20,10 @@ import { HOTSPOTS } from '../src/data/hotspots.ts';
 import { getHotspotContent } from '../src/data/hotspotContent.ts';
 import { GUIDES } from '../src/data/guides.ts';
 import { COMMUNITIES } from '../src/data/communities.ts';
+import { FEED_URL, parseFeed, type GoEvent } from '../src/lib/schedule.ts';
+import { eventsPageMeta, upcomingEventsHtml } from './event-schedule.ts';
+import { KO_HOTSPOT_CONTENT, KO_SPOT_NOTES } from '../src/data/contentLocales/ko-hotspots.ts';
+import { KO_GUIDES } from '../src/data/contentLocales/ko-guides.ts';
 
 const REPO_URL = 'https://github.com/Churious/pokenow';
 const OG_DIR = resolve(import.meta.dirname, '../public/og');
@@ -67,19 +71,40 @@ const STATIC_STYLE = `<style>
 .pokenow-static footer{border-top:1px solid #263041;margin-top:2rem;padding:1rem 0;color:#6f7d92;font-size:.8rem}
 </style>`;
 
-function siteHeader(): string {
-  return `<header class="site"><nav class="site" aria-label="Site">${NAV.map(
-    ([label, href]) => `<a href="${href}">${esc(label)}</a>`,
-  ).join('')}</nav></header>`;
+/**
+ * Korean navigation. Korean pages live under `/ko/` with a `<base>` at the site
+ * root, so `./ko/…` stays in Korean and `./…` reaches the shared (English) pages.
+ */
+const NAV_KO = [
+  ['PokeNow 홈', './ko/'],
+  ['성지 목록', './ko/hotspots'],
+  ['가이드', './ko/guides'],
+  ['이벤트', './events'],
+  ['커뮤니티', './communities'],
+  ['선정 기준', './methodology'],
+  ['English', './'],
+] as const;
+
+type StaticLocale = 'en' | 'ko';
+
+function siteHeader(locale: StaticLocale = 'en'): string {
+  const nav = locale === 'ko' ? NAV_KO : NAV;
+  const label = locale === 'ko' ? '사이트' : 'Site';
+  return `<header class="site"><nav class="site" aria-label="${label}">${nav
+    .map(([text, href]) => `<a href="${href}">${esc(text)}</a>`)
+    .join('')}</nav></header>`;
 }
 
-function siteFooter(): string {
+function siteFooter(locale: StaticLocale = 'en'): string {
+  if (locale === 'ko') {
+    return `<footer>PokeNow는 팬이 만든 비공식 Pokémon GO 도구입니다. Scopely, Nintendo, The Pokémon Company와 관련이 없습니다. 체육관이나 포켓스톱 위치는 공개하지 않습니다. <a href="${REPO_URL}">GitHub 소스</a>.</footer>`;
+  }
   return `<footer>PokeNow is a fan-made, unofficial Pokémon GO utility. Not affiliated with Scopely, Nintendo or The Pokémon Company. No Gym or PokéStop locations are published. <a href="${REPO_URL}">Source on GitHub</a>.</footer>`;
 }
 
 /** Visible static page shell. React replaces this exactly when it mounts. */
-export function staticBody(main: string): string {
-  return `<div class="pokenow-static">${siteHeader()}<main class="wrap">${main}</main>${siteFooter()}</div>`;
+export function staticBody(main: string, locale: StaticLocale = 'en'): string {
+  return `<div class="pokenow-static">${siteHeader(locale)}<main class="wrap">${main}</main>${siteFooter(locale)}</div>`;
 }
 
 function list(title: string, items?: readonly string[]): string {
@@ -193,9 +218,10 @@ function hotspotsBody(): string {
   ].join('');
 }
 
-function eventsBody(): string {
+function eventsBody(upcoming = ''): string {
   return [
     '<h1>Pokémon GO event schedule</h1>',
+    upcoming,
     '<p>The weekly convention is Raid Hour on Wednesday 18:00–19:00 local time and Spotlight Hour on Thursday at the same hour. Community Day and Raid Day use longer windows. Any of these can be moved, extended or skipped, so confirm the date before you travel.</p>',
     '<h2>Where the data comes from</h2>',
     '<p>PokeNow reads ScrapedDuck, an open JSON mirror of the Leek Duck community calendar. It is unofficial and cached in the browser for 30 minutes. A timestamp without a trailing Z is a local wall-clock time that runs in every zone in turn; a timestamp with Z is one global instant.</p>',
@@ -335,6 +361,161 @@ function notFoundBody(): string {
 }
 
 /* ------------------------------------------------------------------ */
+/* Korean pages (/ko/…)                                                */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Korean city names for the static Korean pages' titles and headings only, so
+ * Korean searches ("서울 레이드") match. The app itself keeps hotspot names in
+ * English on purpose (see CLAUDE.md); a spot without an entry falls back to its
+ * English city name.
+ */
+export const KO_CITY_NAMES: Readonly<Record<string, string>> = {
+  'pier-39': '샌프란시스코',
+  'rose-bowl': '패서디나',
+  'new-york-midtown': '뉴욕',
+  chancay: '찬카이',
+  'sao-paulo-consolacao': '상파울루',
+  'seville-setas': '세비야',
+  zaragoza: '사라고사',
+  budapest: '부다페스트',
+  larissa: '라리사',
+  'izmir-bornova': '이즈미르',
+  'dubai-marina': '두바이',
+  'singapore-marina-bay': '싱가포르',
+  'taipei-main-station': '타이베이',
+  'seoul-city-hall': '서울',
+  'osaka-tennoji': '오사카',
+  'nagoya-tsurumai': '나고야',
+  'tokyo-harajuku': '도쿄',
+  'sydney-circular-quay': '시드니',
+  'auckland-aotea-square': '오클랜드',
+};
+
+const koCity = (h: Hotspot) => KO_CITY_NAMES[h.id] ?? h.city;
+
+/** A Korean page exists for a hotspot only when its Korean profile is curated and indexable. */
+export const koHotspotIndexable = (id: string): boolean => KO_HOTSPOT_CONTENT[id]?.indexable === true;
+
+/** Korean guides that have an English original (the same slug). */
+export const koGuides = (): readonly GuideArticle[] =>
+  KO_GUIDES.filter((guide) => GUIDES.some((entry) => entry.slug === guide.slug));
+
+const KO_HOME_INTRO =
+  'PokeNow는 지금 가장 좋은 Pokémon GO(포켓몬고) 레이드 성지를 골라 줍니다. 각 성지의 IANA 시간대로 실제 현지 시각을 계산하고, ' +
+  '레이드 아워·스포트라이트 아워·레이드 데이·커뮤니티 데이 일정을 커뮤니티 이벤트 피드에서 읽어, 왜 그 성지를 골랐는지 함께 설명합니다.';
+
+function koHomeBody(): string {
+  const spots = HOTSPOTS.filter((h) => koHotspotIndexable(h.id))
+    .map((h) => {
+      const overview = KO_HOTSPOT_CONTENT[h.id]?.overview ?? '';
+      const excerpt = overview ? `${esc(overview.slice(0, 120))}${overview.length > 120 ? '…' : ''}` : '';
+      return `<li><a href="./ko/${h.id}"><strong>${esc(koCity(h))}</strong> — ${esc(h.spot)}</a><br><span class="dim">${esc(
+        h.timeZone,
+      )}</span>${excerpt ? `<br>${excerpt}` : ''}</li>`;
+    })
+    .join('');
+  return [
+    '<h1>PokeNow — 지금 가장 좋은 레이드 성지</h1>',
+    `<p>${esc(KO_HOME_INTRO)}</p>`,
+    '<p>원격 레이드 패스로 해외 레이드 아워를 챙기거나, 쿨타임을 고려해 다음 성지를 정할 때 쓰는 도구입니다. 회원가입이나 앱 설치 없이 무료로 쓸 수 있습니다.</p>',
+    '<p>PokeNow는 실시간 접속자 수, 로비 인원, 체육관 위치를 측정하지 않습니다. 추천은 현지 시각과 일정에 기반한 모델이며, 피드로 확인된 이벤트도 지금 그곳에 플레이어가 있다는 증거는 아닙니다.</p>',
+    '<h2>추천 방식</h2>',
+    '<p>현지 저녁 18:00–19:00 창(레이드 아워·스포트라이트 아워 시간대)을 가장 먼저, 그다음 11:00–20:00 활동 시간대, 나머지 순으로 정렬합니다. 일정으로 확인된 레이드 아워·레이드 데이가 스포트라이트 아워나 단순 현지 시각 추정보다 앞섭니다. 동률이면 창이 더 빨리 열리는 곳, 쿨타임 대기가 짧은 곳, 가까운 곳 순입니다.</p>',
+    '<p><a href="./ko/guides/how-pokenow-recommends">PokeNow의 추천 방식</a>과 <a href="./ko/guides/find-next-raid-hour">다음 레이드 아워 찾는 법</a>을 읽어 보거나, <a href="./ko/hotspots">전체 성지 목록</a>을 열어 보세요.</p>',
+    '<h2>성지 목록</h2>',
+    `<ul>${spots}</ul>`,
+  ].join('\n');
+}
+
+function koHotspotsBody(): string {
+  const items = HOTSPOTS.filter((h) => koHotspotIndexable(h.id))
+    .map((h) => {
+      const overview = KO_HOTSPOT_CONTENT[h.id]?.overview ?? '';
+      const excerpt = `${esc(overview.slice(0, 160))}${overview.length > 160 ? '…' : ''}`;
+      return `<li><h2><a href="./ko/${h.id}">${esc(koCity(h))} — ${esc(h.spot)}</a></h2><p class="meta">${esc(
+        h.region,
+      )} · ${esc(h.timeZone)}</p><p>${excerpt}</p></li>`;
+    })
+    .join('');
+  return [
+    '<h1>Pokémon GO 레이드 성지 목록</h1>',
+    '<p>PokeNow가 추적하는 레이드 성지를 지역과 시간대별로 정리했습니다. 모두 공개된 장소와 랜드마크이며 체육관이나 포켓스톱 위치가 아닙니다. 각 장소 안내에는 확인 날짜와 출처가 있습니다.</p>',
+    `<ul>${items}</ul>`,
+    '<p>실시간 현지 시각과 지도는 <a href="./ko/">PokeNow 홈</a>에서 볼 수 있습니다.</p>',
+  ].join('');
+}
+
+function koHotspotBody(h: Hotspot, editorial: HotspotEditorialContent): string {
+  const parts: string[] = [
+    `<p class="meta"><a href="./ko/">PokeNow</a> / <a href="./ko/hotspots">성지 목록</a></p>`,
+    `<h1>${esc(koCity(h))} 레이드 성지 — ${esc(h.spot)}</h1>`,
+    `<p class="dim">${esc(h.region)} · <code>${esc(h.timeZone)}</code> · ${esc(h.countryCode)}</p>`,
+    `<p>좌표: <code>${h.lat.toFixed(4)}, ${h.lng.toFixed(4)}</code>. 현지 시각은 IANA 시간대로 계산하므로 서머타임도 브라우저의 시간대 데이터로 자동 반영됩니다.</p>`,
+  ];
+  const note = KO_SPOT_NOTES[h.id];
+  if (note) parts.push(`<p>${esc(note)}</p>`);
+  parts.push(`<h2>장소와 플레이 안내</h2>`, `<p>${esc(editorial.overview)}</p>`);
+  if (editorial.selectionReason) parts.push(`<h2>이 성지를 고른 이유</h2>`, `<p>${esc(editorial.selectionReason)}</p>`);
+  parts.push(
+    list('가는 방법', editorial.transitNotes),
+    list('출입', editorial.accessNotes),
+    list('현장 플레이', editorial.localPlayNotes),
+    list('이벤트', editorial.eventNotes),
+    list('커뮤니티', editorial.communityNotes),
+  );
+  if (editorial.nearbyComparison) parts.push(`<h2>주변 성지와 비교</h2>`, `<p>${esc(editorial.nearbyComparison)}</p>`);
+  if (editorial.limitationsNote) parts.push(`<p class="meta">${esc(editorial.limitationsNote)}</p>`);
+  parts.push(sourceList(editorial.sources).replace('<h2>Sources</h2>', '<h2>출처</h2>'));
+  if (editorial.lastVerified) parts.push(`<p class="meta">마지막 확인: ${esc(editorial.lastVerified)}</p>`);
+  parts.push(
+    '<p>PokeNow는 체육관·포켓스톱 위치나 개수를 공개하지 않고, 실시간 플레이어 활동을 측정하지 않습니다. 이동 전에 <a href="https://campfire.scopely.com/en/" rel="noopener noreferrer">Campfire</a>와 <a href="https://pokemongo.com/news" rel="noopener noreferrer">공식 뉴스</a>를 확인하세요.</p>',
+    `<p><a href="./ko/hotspots">전체 성지</a> · <a href="./${h.id}">English</a> · <a href="./contact">정정 제보</a></p>`,
+  );
+  return parts.join('\n');
+}
+
+function koGuidesBody(): string {
+  const items = koGuides()
+    .map(
+      (guide) =>
+        `<li><h2><a href="./ko/guides/${guide.slug}">${esc(guide.title)}</a></h2><p>${esc(guide.summary)}</p><p class="meta">${
+          guide.readingMinutes
+        }분 분량 · 마지막 확인 ${esc(guide.lastVerified)}</p></li>`,
+    )
+    .join('');
+  return [
+    '<h1>가이드</h1>',
+    '<p>이벤트 시간, 시간대, 추천 방식, 현지 커뮤니티 찾기에 관한 직접 쓴 실용 가이드입니다. 모든 글에 확인 날짜와 출처가 있습니다.</p>',
+    `<ul>${items}</ul>`,
+  ].join('');
+}
+
+function koGuideBody(guide: GuideArticle): string {
+  const sections = guide.sections
+    .map(
+      (section) =>
+        `<h2>${esc(section.heading)}</h2>${section.paragraphs.map((paragraph) => `<p>${esc(paragraph)}</p>`).join('')}${
+          section.bullets ? bulletList(section.bullets) : ''
+        }`,
+    )
+    .join('\n');
+  const related = koGuides()
+    .filter((entry) => entry.slug !== guide.slug)
+    .map((entry) => `<li><a href="./ko/guides/${entry.slug}">${esc(entry.title)}</a></li>`)
+    .join('');
+  return [
+    `<p class="meta"><a href="./ko/">PokeNow</a> / <a href="./ko/guides">가이드</a></p>`,
+    `<h1>${esc(guide.title)}</h1>`,
+    `<p>${esc(guide.summary)}</p>`,
+    `<p class="meta">${guide.readingMinutes}분 분량 · 마지막 확인 ${esc(guide.lastVerified)}</p>`,
+    sections,
+    sourceList(guide.sources).replace('<h2>Sources</h2>', '<h2>출처</h2>'),
+    `<h2>관련 가이드</h2><ul>${related}</ul>`,
+  ].join('\n');
+}
+
+/* ------------------------------------------------------------------ */
 /* Meta, JSON-LD and HTML assembly                                     */
 /* ------------------------------------------------------------------ */
 
@@ -352,6 +533,12 @@ export interface PageMeta {
   jsonLd?: unknown;
   /** Emitted before other relative links, e.g. `../` on `/guides/<slug>.html`. */
   baseHref?: string;
+  /** `<html lang>` for this page; the template says `en`. */
+  lang?: string;
+  /** Open Graph locale, e.g. `ko_KR`. */
+  ogLocale?: string;
+  /** Language versions of this page (hreflang), including the page itself. */
+  alternates?: readonly { hreflang: string; href: string }[];
 }
 
 /** Large preview card when the page has its own image, otherwise the app icon. */
@@ -380,7 +567,11 @@ export function applyMeta(
   const head = [
     ...(meta.url ? [`<link rel="canonical" href="${esc(meta.url)}" />`] : []),
     ...(meta.robots ? [`<meta name="robots" content="${esc(meta.robots)}" />`] : []),
+    ...(meta.alternates ?? []).map(
+      (alt) => `<link rel="alternate" hreflang="${esc(alt.hreflang)}" href="${esc(alt.href)}" />`,
+    ),
     `<meta property="og:type" content="website" />`,
+    ...(meta.ogLocale ? [`<meta property="og:locale" content="${esc(meta.ogLocale)}" />`] : []),
     `<meta property="og:site_name" content="${esc(DEFAULT_SITE)}" />`,
     `<meta property="og:title" content="${esc(meta.title)}" />`,
     `<meta property="og:description" content="${esc(meta.description)}" />`,
@@ -391,6 +582,7 @@ export function applyMeta(
   ].join('\n    ');
 
   let out = meta.baseHref ? html.replace('<head>', `<head>\n    <base href="${esc(meta.baseHref)}" />`) : html;
+  if (meta.lang) out = out.replace(/<html lang="[^"]*"/, `<html lang="${esc(meta.lang)}"`);
 
   out = out
     .replace(/<title>[\s\S]*?<\/title>/, `<title>${esc(meta.title)}</title>`)
@@ -466,14 +658,28 @@ export interface SitePagesInput {
   siteUrl: string;
   /** Injectable check for public/og images; tests pass `() => false`. */
   hasOgImage?: (fileName: string) => boolean;
+  /** Community event feed read at build time; empty or absent keeps the events page generic. */
+  events?: readonly GoEvent[];
+  /** Build time (tests pin it). */
+  now?: Date;
 }
 
 const normalizeBase = (siteUrl: string) => (siteUrl.endsWith('/') ? siteUrl : `${siteUrl}/`);
 
 /** Build every static page from the built index.html template. Pure apart from the OG check. */
-export function renderSitePages({ template, siteUrl, hasOgImage }: SitePagesInput): SitePage[] {
+export function renderSitePages({ template, siteUrl, hasOgImage, events = [], now = new Date() }: SitePagesInput): SitePage[] {
   const base = normalizeBase(siteUrl);
   const pages: SitePage[] = [];
+  const eventsMeta = eventsPageMeta(events, now);
+  const koBase = `${base}ko/`;
+  /** hreflang set for a page that exists in both English and Korean. */
+  const pair = (en: string, ko: string) => [
+    { hreflang: 'en', href: en },
+    { hreflang: 'ko', href: ko },
+    { hreflang: 'x-default', href: en },
+  ];
+  const koGuideSlugs = new Set(koGuides().map((guide) => guide.slug));
+  const koSpotFor = (h: Hotspot) => getHotspotContent(h.id)?.indexable === true && koHotspotIndexable(h.id);
 
   const homeDescription =
     'Find the best Pokémon GO raid hotspot right now: live local times, Raid Hour and Spotlight Hour status, and one-click coordinates for hotspots around the world.';
@@ -489,6 +695,7 @@ export function renderSitePages({ template, siteUrl, hasOgImage }: SitePagesInpu
         ogAlt: 'PokeNow: best raid spot, right now',
         body: staticBody(homeBody()),
         jsonLd: siteSchema(base, homeDescription),
+        alternates: pair(base, koBase),
       },
       base,
       hasOgImage,
@@ -515,10 +722,11 @@ export function renderSitePages({ template, siteUrl, hasOgImage }: SitePagesInpu
     {
       fileName: 'events.html',
       path: 'events',
-      title: 'Pokémon GO event schedule: Raid Hour and Spotlight Hour | PokeNow',
+      title: eventsMeta?.title ?? 'Pokémon GO event schedule: Raid Hour and Spotlight Hour | PokeNow',
       description:
+        eventsMeta?.description ??
         'How PokeNow reads the community event feed for Raid Hour, Spotlight Hour, Raid Day and Community Day, and when it falls back to the weekly rule.',
-      body: eventsBody(),
+      body: eventsBody(upcomingEventsHtml(events, now)),
       ogImage: 'events.png',
     },
     {
@@ -577,6 +785,7 @@ export function renderSitePages({ template, siteUrl, hasOgImage }: SitePagesInpu
     },
   ];
 
+  const koInfoPaths = new Set(['hotspots', 'guides']);
   for (const page of infoPages) {
     const url = `${base}${page.path}`;
     pages.push({
@@ -591,6 +800,7 @@ export function renderSitePages({ template, siteUrl, hasOgImage }: SitePagesInpu
           ogAlt: page.title.replace(/\s*\|\s*PokeNow$/, ''),
           body: staticBody(page.body),
           jsonLd: webPageSchema(base, page.title, page.description, url),
+          alternates: koInfoPaths.has(page.path) ? pair(url, `${koBase}${page.path}`) : undefined,
         },
         base,
         hasOgImage,
@@ -616,6 +826,7 @@ export function renderSitePages({ template, siteUrl, hasOgImage }: SitePagesInpu
           // One directory deeper than the site root: `./` links and assets resolve
           // through the base to the root, exactly as the client router expects.
           baseHref: '../',
+          alternates: koGuideSlugs.has(guide.slug) ? pair(url, `${koBase}guides/${guide.slug}`) : undefined,
         },
         base,
         hasOgImage,
@@ -645,6 +856,132 @@ export function renderSitePages({ template, siteUrl, hasOgImage }: SitePagesInpu
           // Thin profiles stay reachable but are kept out of the index.
           robots: indexable ? undefined : 'noindex, follow',
           jsonLd: indexable ? placeSchema(h, editorial, url) : undefined,
+          alternates: koSpotFor(h) ? pair(url, `${koBase}${h.id}`) : undefined,
+        },
+        base,
+        hasOgImage,
+      ),
+    });
+  }
+
+  // Korean pages: /ko/, /ko/hotspots, /ko/guides, /ko/guides/<slug>, /ko/<id>.
+  // Each has `<html lang="ko">`, a `<base>` at the site root (so the shared
+  // bundle and `./` links resolve exactly as on the English pages) and an
+  // hreflang pair with its English original. The app reads the `/ko/` prefix
+  // and renders in Korean (src/i18n/load.ts → localeFromPath).
+  const koMeta = { lang: 'ko', ogLocale: 'ko_KR' } as const;
+  const koHomeDescription =
+    '지금 가장 좋은 Pokémon GO 레이드 성지를 찾아 드립니다. 전 세계 성지의 현지 시각, 레이드 아워·스포트라이트 아워 상태와 좌표 복사를 한 화면에서.';
+  pages.push({
+    fileName: 'ko/index.html',
+    source: applyMeta(
+      template,
+      {
+        ...koMeta,
+        title: 'PokeNow — 포켓몬고 레이드 성지와 실시간 레이드 아워 시간',
+        description: koHomeDescription,
+        url: koBase,
+        ogImage: 'home.png',
+        ogAlt: 'PokeNow: 지금 가장 좋은 레이드 성지',
+        body: staticBody(koHomeBody(), 'ko'),
+        jsonLd: { ...siteSchema(base, koHomeDescription), inLanguage: 'ko' },
+        baseHref: '../',
+        alternates: pair(base, koBase),
+      },
+      base,
+      hasOgImage,
+    ),
+  });
+
+  const koInfoPages = [
+    {
+      path: 'hotspots',
+      title: 'Pokémon GO 레이드 성지 목록 — 현지 시각과 장소 안내 | PokeNow',
+      description:
+        'PokeNow가 추적하는 전 세계 Pokémon GO 레이드 성지의 시간대, 지역, 확인된 장소 안내. 체육관 위치가 아닌 공개 랜드마크 기준입니다.',
+      body: koHotspotsBody(),
+      ogImage: 'hotspots.png',
+    },
+    {
+      path: 'guides',
+      title: '레이드 아워·이벤트 시간대 가이드 | PokeNow',
+      description:
+        '다음 레이드 아워 찾기, 이벤트 시간대와 서머타임 읽기, PokeNow 추천 방식, 안전하게 현지 커뮤니티 찾기에 관한 가이드.',
+      body: koGuidesBody(),
+      ogImage: 'guides.png',
+    },
+  ];
+  for (const page of koInfoPages) {
+    const url = `${koBase}${page.path}`;
+    pages.push({
+      fileName: `ko/${page.path}.html`,
+      source: applyMeta(
+        template,
+        {
+          ...koMeta,
+          title: page.title,
+          description: page.description,
+          url,
+          ogImage: page.ogImage,
+          ogAlt: page.title.replace(/\s*\|\s*PokeNow$/, ''),
+          body: staticBody(page.body, 'ko'),
+          jsonLd: { ...webPageSchema(base, page.title, page.description, url), inLanguage: 'ko' },
+          baseHref: '../',
+          alternates: pair(`${base}${page.path}`, url),
+        },
+        base,
+        hasOgImage,
+      ),
+    });
+  }
+
+  for (const guide of koGuides()) {
+    const url = `${koBase}guides/${guide.slug}`;
+    pages.push({
+      fileName: `ko/guides/${guide.slug}.html`,
+      source: applyMeta(
+        template,
+        {
+          ...koMeta,
+          title: `${guide.title} | PokeNow`,
+          description: guide.summary,
+          url,
+          ogImage: `guides/${guide.slug}.png`,
+          ogAlt: guide.title,
+          body: staticBody(koGuideBody(guide), 'ko'),
+          jsonLd: { ...articleSchema(base, guide, url), inLanguage: 'ko' },
+          baseHref: '../../',
+          alternates: pair(`${base}guides/${guide.slug}`, url),
+        },
+        base,
+        hasOgImage,
+      ),
+    });
+  }
+
+  for (const h of HOTSPOTS) {
+    const editorial = KO_HOTSPOT_CONTENT[h.id];
+    if (!editorial || !koHotspotIndexable(h.id)) continue;
+    const url = `${koBase}${h.id}`;
+    const city = koCity(h);
+    pages.push({
+      fileName: `ko/${h.id}.html`,
+      source: applyMeta(
+        template,
+        {
+          ...koMeta,
+          title: `${city} 레이드 성지: ${h.spot} — 레이드 아워 시간 | PokeNow`,
+          description: `${city}(${h.city}) 현지 시각, 레이드 아워·스포트라이트 아워 카운트다운, ${h.spot} 좌표(${h.lat.toFixed(
+            4,
+          )}, ${h.lng.toFixed(4)}) 복사.`,
+          url,
+          ogImage: `${h.id}.png`,
+          ogAlt: `PokeNow의 ${city} ${h.spot}`,
+          body: staticBody(koHotspotBody(h, editorial), 'ko'),
+          jsonLd: { ...placeSchema(h, editorial, url), name: `${city}, ${h.spot}`, inLanguage: 'ko' },
+          baseHref: '../',
+          // Pair only with an English page that is itself indexable.
+          alternates: koSpotFor(h) ? pair(`${base}${h.id}`, url) : undefined,
         },
         base,
         hasOgImage,
@@ -675,16 +1012,37 @@ export function renderSitePages({ template, siteUrl, hasOgImage }: SitePagesInpu
     ),
   });
 
-  const sitemapUrls = [
-    base,
-    ...[...infoPages.map((page) => `${base}${page.path}`), `${base}privacy.html`],
-    ...GUIDES.map((guide) => `${base}guides/${guide.slug}`),
-    ...HOTSPOTS.filter((h) => getHotspotContent(h.id)?.indexable === true).map((h) => `${base}${h.id}`),
+  // `lastmod` only where the content carries a real verification date; a build
+  // date would claim every page changed on every deploy.
+  const sitemapEntries: { loc: string; lastmod?: string }[] = [
+    { loc: base },
+    // The events page really changes with each build that read the feed.
+    ...infoPages.map((page) => ({
+      loc: `${base}${page.path}`,
+      lastmod: page.path === 'events' && eventsMeta ? now.toISOString().slice(0, 10) : undefined,
+    })),
+    { loc: `${base}privacy.html` },
+    ...GUIDES.map((guide) => ({ loc: `${base}guides/${guide.slug}`, lastmod: guide.lastVerified })),
+    ...HOTSPOTS.filter((h) => getHotspotContent(h.id)?.indexable === true).map((h) => ({
+      loc: `${base}${h.id}`,
+      lastmod: getHotspotContent(h.id)?.lastVerified,
+    })),
+    { loc: koBase },
+    ...koInfoPages.map((page) => ({ loc: `${koBase}${page.path}` })),
+    ...koGuides().map((guide) => ({ loc: `${koBase}guides/${guide.slug}`, lastmod: guide.lastVerified })),
+    ...HOTSPOTS.filter((h) => koHotspotIndexable(h.id)).map((h) => ({
+      loc: `${koBase}${h.id}`,
+      lastmod: KO_HOTSPOT_CONTENT[h.id]?.lastVerified,
+    })),
   ];
+  const isDate = (value?: string): value is string => !!value && /^\d{4}-\d{2}-\d{2}$/.test(value);
   pages.push({
     fileName: 'sitemap.xml',
-    source: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemapUrls
-      .map((u) => `  <url><loc>${esc(u)}</loc></url>`)
+    source: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemapEntries
+      .map(
+        (entry) =>
+          `  <url><loc>${esc(entry.loc)}</loc>${isDate(entry.lastmod) ? `<lastmod>${entry.lastmod}</lastmod>` : ''}</url>`,
+      )
       .join('\n')}\n</urlset>\n`,
   });
   pages.push({
@@ -695,15 +1053,32 @@ export function renderSitePages({ template, siteUrl, hasOgImage }: SitePagesInpu
   return pages;
 }
 
+/** Reads the event feed once per build. Any failure means "no events", never a failed build. */
+async function fetchEvents(): Promise<GoEvent[]> {
+  if (process.env.POKENOW_STATIC_EVENTS === 'off') return [];
+  try {
+    const response = await fetch(FEED_URL, { signal: AbortSignal.timeout(10_000) });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return parseFeed(await response.json());
+  } catch (error) {
+    console.warn(`[site-pages] event feed unavailable, /events stays generic: ${(error as Error).message}`);
+    return [];
+  }
+}
+
 export function sitePages(siteUrl: string): Plugin {
+  let events: GoEvent[] = [];
   return {
     name: 'pokenow-site-pages',
     enforce: 'post',
+    async buildStart() {
+      events = await fetchEvents();
+    },
     generateBundle(_options, bundle) {
       const index = bundle['index.html'];
       if (!index || index.type !== 'asset' || typeof index.source !== 'string') return;
 
-      const pages = renderSitePages({ template: index.source, siteUrl });
+      const pages = renderSitePages({ template: index.source, siteUrl, events });
       for (const page of pages) {
         if (page.fileName === 'index.html') {
           index.source = page.source;
